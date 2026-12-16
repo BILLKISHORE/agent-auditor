@@ -61,6 +61,8 @@ class LabelRecord(BaseModel):
     step_count: int = Field(ge=0)
     present: dict[FailureType, tuple[int, ...]]
     source: str = "environment"
+    uncertain: tuple[FailureType, ...] = ()
+    """Types the environment could not decide either way; such runs are not trained on."""
 
     @model_validator(mode="after")
     def _check_evidence(self) -> Self:

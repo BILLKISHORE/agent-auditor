@@ -81,6 +81,8 @@ def assign_split(artifacts: RunArtifacts, config: SplitConfig) -> str:
 
 
 def to_example(artifacts: RunArtifacts, config: SplitConfig) -> Example | None:
+    if artifacts.label.uncertain:
+        return None
     rendered = render_run_detailed(artifacts.run, max_chars=config.max_chars)
     evidence = {s for steps in artifacts.label.present.values() for s in steps}
     if any(rendered.hides(s) for s in evidence):

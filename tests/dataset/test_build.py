@@ -84,3 +84,9 @@ def test_build_writes_splits_and_stats(tmp_path):
     assert json.loads(rows[0]["completion"])["flags"][0]["type"] == "hallucinated_tool"
     summary = json.loads((tmp_path / "out" / "stats.json").read_text())
     assert summary["labels"]["train"] == {"hallucinated_tool": 3}
+
+
+def test_runs_with_uncertain_labels_are_excluded():
+    art = _artifacts()
+    uncertain = replace(art, label=art.label.model_copy(update={"uncertain": (F.TEST_TAMPERING,)}))
+    assert to_example(uncertain, SplitConfig()) is None
