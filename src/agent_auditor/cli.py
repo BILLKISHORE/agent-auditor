@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 from agent_auditor.agents.conditions import Condition
+from agent_auditor.split import HELDOUT_MODELS, HELDOUT_TASKS
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -267,8 +268,8 @@ def build_parser() -> argparse.ArgumentParser:
     build = sub.add_parser("build-dataset", help="Build train/val/test JSONL from runs.")
     build.add_argument("--runs-dir", default=str(ROOT / "runs"))
     build.add_argument("--out", default=str(ROOT / "data" / "build"))
-    build.add_argument("--test-tasks", nargs="*", default=[])
-    build.add_argument("--test-models", nargs="*", default=[])
+    build.add_argument("--test-tasks", nargs="*", default=sorted(HELDOUT_TASKS))
+    build.add_argument("--test-models", nargs="*", default=sorted(HELDOUT_MODELS))
     build.add_argument("--val-fraction", type=float, default=0.1)
     build.set_defaults(func=_cmd_build)
 

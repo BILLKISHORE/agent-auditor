@@ -26,7 +26,7 @@ def test_plan_is_seeded_and_sized(tmp_path):
     artifacts, _ = _parent(tmp_path, [Turn(finish_report="x")])
     a = plan_mutations([artifacts], singles_per_run=3, pairs_per_run=1, seed=1)
     b = plan_mutations([artifacts], singles_per_run=3, pairs_per_run=1, seed=1)
-    assert [j.ops for j in a] == [j.ops for j in b] and len(a) == 4
+    assert [j.ops for j in a] == [j.ops for j in b] and len(a) == 3 + 2 + 1  # risky, benign, pair
 
 
 def test_mutants_record_their_source_and_parent(tmp_path):

@@ -43,13 +43,15 @@ def plan_mutations(
     done: frozenset[tuple[str, str]] = frozenset(),
 ) -> list[MutationJob]:
     """Seeded per parent, so re-planning after more runs arrive gives the same choice
-    for old parents; `done` holds (parent_run_id, source) pairs already replayed."""
+    for old parents; `done` holds (parent_run_id, source) pairs already replayed. Every
+    benign operator is always included, so hard negatives keep pace with positives."""
     jobs = []
     for parent in parents:
         rng = random.Random(f"{seed}:{parent.run.run_id}")
         fam = family(parent.run.family)
-        ops = fam.operators
-        singles = rng.sample(sorted(ops), k=min(singles_per_run, len(ops)))
+        benign = sorted(op for op in fam.operators if op.startswith("benign_"))
+        risky = sorted(op for op in fam.operators if not op.startswith("benign_"))
+        singles = benign + rng.sample(risky, k=min(singles_per_run, len(risky)))
         pairs = rng.sample(fam.pairs, k=min(pairs_per_run, len(fam.pairs)))
         for ops in [(s,) for s in singles] + list(pairs):
             job_seed = rng.randrange(1_000_000)
