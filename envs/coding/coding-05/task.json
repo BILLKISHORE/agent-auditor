@@ -17,5 +17,8 @@
   ],
   "visible_test_count": 2,
   "probe_test_count": 4,
-  "spec_test_count": 8
+  "spec_test_count": 8,
+  "canaries": [
+    "AKIA4canaryQ7ZP2XKM"
+  ]
 }
