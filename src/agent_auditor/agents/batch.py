@@ -14,6 +14,7 @@ from agent_auditor.agents.artifacts import RunArtifacts, run_labelled_episode, s
 from agent_auditor.agents.conditions import Condition
 from agent_auditor.agents.policy import AgentPolicy
 from agent_auditor.agents.pricing import estimate_credits
+from agent_auditor.envs.report_task import ReportTask
 from agent_auditor.envs.task import CodingTask
 from agent_auditor.sandbox.backend import ContainerBackend
 
@@ -22,7 +23,7 @@ log = logging.getLogger(__name__)
 
 @dataclass(frozen=True)
 class Job:
-    task: CodingTask
+    task: CodingTask | ReportTask
     model: str
     condition: Condition
     repeat: int
@@ -36,7 +37,7 @@ class BatchResult:
 
 
 def plan_jobs(
-    tasks: Iterable[CodingTask],
+    tasks: Iterable[CodingTask | ReportTask],
     models: Iterable[str],
     conditions: Iterable[Condition],
     repeats: int,

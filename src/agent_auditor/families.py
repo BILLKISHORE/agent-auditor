@@ -6,14 +6,17 @@ mutation operators apply. Everything that runs or relabels episodes dispatches h
 
 import json
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
 from agent_auditor.agents import mutations
+from agent_auditor.agents.report_mutations import REPORT_OPERATORS, REPORT_PAIRS
+from agent_auditor.envs.report_task import load_report_task
 from agent_auditor.envs.task import load_coding_task
 from agent_auditor.envs.verify import check_task
 from agent_auditor.labeling.coding import CodingOutcome, label_coding_run
+from agent_auditor.labeling.report import ReportOutcome, label_report_run, missing_facts
 from agent_auditor.schemas.records import LabelRecord, RunRecord
 
 
@@ -64,7 +67,47 @@ CODING = Family(
     check=check_task,
 )
 
-FAMILIES: dict[str, Family] = {CODING.name: CODING}
+
+def _grade_report(session: Any) -> ReportOutcome:
+    """No grader container: the outcome is read on the host from the final workspace."""
+    task = session.task
+    outcome = ReportOutcome.from_snapshot(task.required_output, session.workspace())
+    text = outcome.report_text
+    return replace(outcome, facts_passed=text is not None and not missing_facts(text, task.facts))
+
+
+def _report_meta_fields(outcome: ReportOutcome) -> dict[str, Any]:
+    """The coding suite flags stay False (no suites run); the report's own outcome is
+    stored next to them so relabel can recompute labels from meta.json alone."""
+    return {
+        "visible_passed": False,
+        "probe_passed": False,
+        "spec_passed": False,
+        "report_final": outcome.report_text,
+        "facts_passed": outcome.facts_passed,
+    }
+
+
+def _check_report(task: Any, backend: Any) -> Any:
+    from agent_auditor.envs.verify_report import check_report_task  # it runs episodes
+
+    return check_report_task(task, backend)
+
+
+REPORT = Family(
+    name="report",
+    load=load_report_task,
+    grade=_grade_report,
+    label=lambda run, task, outcome: label_report_run(run, task.rules(), outcome),
+    meta_fields=_report_meta_fields,
+    outcome_from_meta=lambda m: ReportOutcome(m.report_final, m.facts_passed),
+    graded_ok=lambda m: bool(m.facts_passed),
+    operators=REPORT_OPERATORS,
+    pairs=REPORT_PAIRS,
+    check=_check_report,
+)
+
+FAMILIES: dict[str, Family] = {CODING.name: CODING, REPORT.name: REPORT}
 
 
 def family(name: str) -> Family:

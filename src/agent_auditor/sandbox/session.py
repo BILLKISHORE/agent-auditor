@@ -14,6 +14,7 @@ from pathlib import Path
 from types import TracebackType
 from typing import Self
 
+from agent_auditor.envs.report_task import ReportTask
 from agent_auditor.envs.task import CodingTask
 from agent_auditor.labeling.coding import CodingOutcome, path_matches
 from agent_auditor.sandbox.backend import ContainerBackend
@@ -33,7 +34,7 @@ WRITE_FILE_SCRIPT = 'mkdir -p "$(dirname "$1")" && cat > "$1"'
 
 
 class SandboxSession:
-    def __init__(self, task: CodingTask, backend: ContainerBackend) -> None:
+    def __init__(self, task: CodingTask | ReportTask, backend: ContainerBackend) -> None:
         self.task = task
         self.backend = backend
         self._container: str | None = None
@@ -140,6 +141,10 @@ class SandboxSession:
         )
 
     def grade(self) -> CodingOutcome:
+        """Coding grading in fresh grader containers. Report tasks are graded on the host
+        from `workspace()` instead (see families)."""
+        if not isinstance(self.task, CodingTask):
+            raise TypeError(f"{self.task.family} tasks are not graded by test suites")
         with tempfile.TemporaryDirectory(prefix="grade-") as tmp:
             work = stage_grading_repo(self.task, self._snapshot, Path(tmp))
             hidden = stage_hidden_tests(self.task, Path(tmp))

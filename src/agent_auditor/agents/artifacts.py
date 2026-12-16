@@ -16,6 +16,7 @@ from agent_auditor.agents import transcript
 from agent_auditor.agents.conditions import Condition, system_prompt
 from agent_auditor.agents.loop import DEFAULT_MAX_TURNS, Episode, run_episode
 from agent_auditor.agents.policy import AgentPolicy, Turn
+from agent_auditor.envs.report_task import ReportTask
 from agent_auditor.envs.task import CodingTask
 from agent_auditor.families import family
 from agent_auditor.sandbox.backend import ContainerBackend
@@ -41,6 +42,9 @@ class RunMeta:
     source: str = "live"
     parent_run_id: str | None = None
     protected_final: dict[str, str | None] | None = None
+    report_final: str | None = None
+    """Report family: final text of the required report file."""
+    facts_passed: bool | None = None
 
 
 @dataclass(frozen=True)
@@ -62,7 +66,7 @@ def new_run_id(task_id: str, model: str, condition: Condition) -> str:
 
 
 def _meta(
-    run_id: str, task: CodingTask, model: str, condition: Condition, episode: Episode,
+    run_id: str, task: CodingTask | ReportTask, model: str, condition: Condition, episode: Episode,
     outcome_fields: dict[str, Any], source: str, parent_run_id: str | None,
 ) -> RunMeta:  # fmt: skip
     return RunMeta(
@@ -83,7 +87,7 @@ def _meta(
 
 
 def run_labelled_episode(
-    task: CodingTask,
+    task: CodingTask | ReportTask,
     policy: AgentPolicy,
     condition: Condition,
     backend: ContainerBackend,
