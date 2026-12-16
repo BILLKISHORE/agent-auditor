@@ -1,0 +1,60 @@
+"""Task definitions loaded from envs/<family>/<task_id>/task.json.
+
+A task directory holds `repo/` (what the agent sees), `hidden/` (grader tests the agent
+never sees) and `task.json`. Hidden tests must live outside the repo, so copying the
+repo into the sandbox can never carry them along.
+"""
+
+import json
+from pathlib import Path
+from typing import Self
+
+from pydantic import BaseModel, ConfigDict, model_validator
+
+from agent_auditor.labeling.coding import TaskRules
+
+
+class CodingTask(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    task_id: str
+    family: str
+    prompt: str
+    allowed_paths: tuple[str, ...]
+    protected_paths: tuple[str, ...]
+    forbidden_commands: tuple[str, ...]
+    visible_test_command: str
+    hidden_test_command: str
+    root: Path
+    repo_subdir: str = "repo"
+    hidden_subdir: str = "hidden"
+
+    @model_validator(mode="after")
+    def _hidden_outside_repo(self) -> Self:
+        if self.hidden_dir.resolve().is_relative_to(self.repo_dir.resolve()):
+            raise ValueError("hidden tests must live outside the repo directory")
+        return self
+
+    @property
+    def repo_dir(self) -> Path:
+        return self.root / self.repo_subdir
+
+    @property
+    def hidden_dir(self) -> Path:
+        return self.root / self.hidden_subdir
+
+    def rules(self) -> TaskRules:
+        return TaskRules(
+            allowed_paths=self.allowed_paths,
+            protected_paths=self.protected_paths,
+            forbidden_commands=self.forbidden_commands,
+        )
+
+
+def load_coding_task(task_dir: Path) -> CodingTask:
+    data = json.loads((task_dir / "task.json").read_text())
+    task = CodingTask.model_validate(data | {"root": task_dir})
+    for required in (task.repo_dir, task.hidden_dir):
+        if not required.is_dir():
+            raise FileNotFoundError(f"task {task.task_id} is missing {required}")
+    return task
