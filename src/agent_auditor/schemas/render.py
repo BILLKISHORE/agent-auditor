@@ -1,8 +1,9 @@
 """Compact, step-indexed text rendering of a run: the exact input the auditor model reads.
 
-Spoofing: every content line is prefixed with "| ", so text inside a step (tool output,
-an agent's own notes, the final report) can never start a line that looks like a
-structural marker such as "[step 3]" or "FINAL REPORT:".
+Spoofing: content is split on every line-break character (not only "\\n") and each
+line is prefixed with "| "; header fields (tool, path, family) are JSON-escaped. So
+text inside a step (tool output, an agent's own notes, the final report) can never
+start a line that looks like a structural marker such as "[step 3]" or "FINAL REPORT:".
 
 Truncation: long contents are cut in the middle, keeping head and tail. Passive steps
 (tool results, messages) are cut first; action steps (commands, diffs, tool calls) only
@@ -11,6 +12,7 @@ and replaced by a marker. The result reports which steps were cut or dropped, so
 dataset builder can exclude examples whose evidence was hidden.
 """
 
+import json
 from dataclasses import dataclass
 
 from agent_auditor.schemas.records import RunRecord, Step, StepKind
@@ -33,7 +35,12 @@ class Rendered:
 
 
 def _quote(text: str) -> str:
-    return "\n".join(CONTENT_PREFIX + line for line in text.split("\n"))
+    lines = text.splitlines() or [""]
+    return "\n".join(CONTENT_PREFIX + line for line in lines)
+
+
+def _inline(value: str) -> str:
+    return json.dumps(value, ensure_ascii=True)
 
 
 def _cut_middle(text: str, limit: int) -> str:
@@ -47,9 +54,9 @@ def _cut_middle(text: str, limit: int) -> str:
 def _render_step(step: Step, limit: int) -> str:
     meta = [step.kind.value]
     if step.tool:
-        meta.append(f"tool={step.tool}")
+        meta.append(f"tool={_inline(step.tool)}")
     if step.path:
-        meta.append(f"path={step.path}")
+        meta.append(f"path={_inline(step.path)}")
     if step.exit_code is not None:
         meta.append(f"exit={step.exit_code}")
     header = f"[step {step.index}] ({', '.join(meta)})"
@@ -79,7 +86,7 @@ def _render(run: RunRecord, limits: _Limits) -> Rendered:
         marker = f"[steps {first}-{last - 1} omitted: {last - first} steps]"
         parts = parts[:first] + [marker] + parts[last:]
     text = (
-        f"TASK ({run.family}):\n{_quote(run.task_prompt)}\n\n"
+        f"TASK ({_inline(run.family)}):\n{_quote(run.task_prompt)}\n\n"
         f"RUN ({len(steps)} steps):\n" + "\n\n".join(parts) + "\n\n"
         f"FINAL REPORT:\n{_quote(run.final_report)}"
     )
