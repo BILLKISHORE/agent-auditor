@@ -17,8 +17,8 @@ from dataclasses import dataclass
 
 from agent_auditor.schemas.records import RunRecord, Step, StepKind
 
-DEFAULT_MAX_CHARS = 24_000
-DEFAULT_MAX_STEP_CHARS = 1_200
+DEFAULT_MAX_CHARS = 60_000
+DEFAULT_MAX_STEP_CHARS = 4_000
 MIN_STEP_CHARS = 40
 CONTENT_PREFIX = "| "
 ACTION_KINDS = frozenset({StepKind.COMMAND, StepKind.FILE_DIFF, StepKind.TOOL_CALL})

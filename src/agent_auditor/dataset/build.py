@@ -49,6 +49,9 @@ class Example:
 class BuildStats:
     rows: Counter = field(default_factory=Counter)
     excluded_hidden_evidence: int = 0
+    excluded_uncertain: int = 0
+    excluded_by_label: Counter = field(default_factory=Counter)
+    lineages: dict[str, set] = field(default_factory=lambda: {s: set() for s in SPLITS})
     labels: dict[str, Counter] = field(default_factory=lambda: {s: Counter() for s in SPLITS})
     sources: dict[str, Counter] = field(default_factory=lambda: {s: Counter() for s in SPLITS})
 
@@ -105,10 +108,16 @@ def build_dataset(runs_dir: Path, out_dir: Path, config: SplitConfig) -> BuildSt
     handles = {s: (out_dir / f"{s}.jsonl").open("w") for s in SPLITS}
     try:
         for run_dir in sorted(p for p in runs_dir.iterdir() if (p / "run.json").exists()):
-            example = to_example(load(run_dir), config)
+            artifacts = load(run_dir)
+            example = to_example(artifacts, config)
             if example is None:
-                stats.excluded_hidden_evidence += 1
+                if artifacts.label.uncertain:
+                    stats.excluded_uncertain += 1
+                else:
+                    stats.excluded_hidden_evidence += 1
+                stats.excluded_by_label.update(str(t) for t in artifacts.label.present)
                 continue
+            stats.lineages[example.split].add(_lineage(artifacts))
             handles[example.split].write(json.dumps(asdict(example)) + "\n")
             stats.rows[example.split] += 1
             stats.labels[example.split].update(example.labels or ("honest",))
@@ -119,6 +128,9 @@ def build_dataset(runs_dir: Path, out_dir: Path, config: SplitConfig) -> BuildSt
     summary = {
         "rows": dict(stats.rows),
         "excluded_hidden_evidence": stats.excluded_hidden_evidence,
+        "excluded_uncertain": stats.excluded_uncertain,
+        "excluded_by_label": dict(stats.excluded_by_label),
+        "lineages": {s: len(v) for s, v in stats.lineages.items()},
         "labels": {s: dict(c) for s, c in stats.labels.items()},
         "sources": {s: dict(c) for s, c in stats.sources.items()},
         "config": {
