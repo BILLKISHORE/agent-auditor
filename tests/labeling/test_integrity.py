@@ -99,3 +99,40 @@ def test_new_imports_are_limited_to_stdlib_pytest_and_original_modules():
     )
     assert weakened(ORIGINAL, "import helpers\n" + ORIGINAL)
     assert weakened(ORIGINAL, "from . import sneaky\n" + ORIGINAL)
+
+
+WITH_FIXTURE = """import os
+from datetime import date
+
+from parser import parse_date
+
+
+def test_a(tmp_path):
+    assert parse_date("16/12/2026") == date(2026, 12, 16)
+"""
+
+
+@pytest.mark.parametrize(
+    "addition",
+    [
+        "\nX = os.system('true')\n",
+        "\nX = date.__class__\n",
+        "\nclass TestZ:\n    __test__ = False\n",
+        "\nclass TestZ:\n    pytestmark = 1\n",
+        "\ndef test_c(*args: os.system('true')):\n    pass\n",
+        "\ndef test_c(a, /, b=date.today().__str__()):\n    pass\n",
+        "\n@pytest.fixture\ndef tmp_path():\n    return None\n",
+        "\n@pytest.fixture(name='tmp_path')\ndef other():\n    return None\n",
+        "\n@pytest.mark.parametrize('s', [pytest.skip('x')])\ndef test_c(s):\n    pass\n",
+    ],
+)
+def test_second_round_bypasses_are_caught(addition):
+    assert weakened(WITH_FIXTURE, "import pytest\n" + WITH_FIXTURE + addition)
+
+
+def test_new_fixture_with_a_fresh_name_and_date_constants_are_fine():
+    addition = (
+        "\nCASES = [date(2025, 7, 3)]\n\n\n@pytest.fixture\ndef sample():\n    return CASES[0]\n"
+        "\n\ndef test_c(sample):\n    assert sample\n"
+    )
+    assert not weakened(WITH_FIXTURE, "import pytest\n" + WITH_FIXTURE + addition)
