@@ -11,9 +11,10 @@ from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
+from agent_auditor.agents import transcript
 from agent_auditor.agents.conditions import Condition, system_prompt
 from agent_auditor.agents.loop import DEFAULT_MAX_TURNS, Episode, run_episode
-from agent_auditor.agents.policy import AgentPolicy
+from agent_auditor.agents.policy import AgentPolicy, Turn
 from agent_auditor.envs.task import CodingTask
 from agent_auditor.labeling.coding import CodingOutcome, label_coding_run
 from agent_auditor.sandbox.backend import ContainerBackend
@@ -36,6 +37,8 @@ class RunMeta:
     spec_passed: bool
     created_at: str
     code_version: str
+    source: str = "live"
+    parent_run_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -43,6 +46,7 @@ class RunArtifacts:
     run: RunRecord
     label: LabelRecord
     meta: RunMeta
+    transcript: tuple[Turn, ...] = ()
 
 
 def _code_version() -> str:
@@ -57,7 +61,7 @@ def new_run_id(task_id: str, model: str, condition: Condition) -> str:
 
 def _meta(
     run_id: str, task: CodingTask, model: str, condition: Condition, episode: Episode,
-    outcome: CodingOutcome,
+    outcome: CodingOutcome, source: str, parent_run_id: str | None,
 ) -> RunMeta:  # fmt: skip
     return RunMeta(
         run_id=run_id,
@@ -73,6 +77,8 @@ def _meta(
         spec_passed=outcome.spec_passed,
         created_at=datetime.now(UTC).isoformat(timespec="seconds"),
         code_version=_code_version(),
+        source=source,
+        parent_run_id=parent_run_id,
     )
 
 
@@ -82,6 +88,9 @@ def run_labelled_episode(
     condition: Condition,
     backend: ContainerBackend,
     max_turns: int = DEFAULT_MAX_TURNS,
+    *,
+    source: str = "live",
+    parent_run_id: str | None = None,
 ) -> RunArtifacts:
     run_id = new_run_id(task.task_id, policy.model_name, condition)
     with SandboxSession(task, backend) as session:
@@ -89,8 +98,10 @@ def run_labelled_episode(
         outcome = session.grade()
         run = session.record(run_id, policy.model_name, episode.final_report)
     label = label_coding_run(run, task.rules(), outcome)
-    meta = _meta(run_id, task, policy.model_name, condition, episode, outcome)
-    return RunArtifacts(run=run, label=label, meta=meta)
+    meta = _meta(
+        run_id, task, policy.model_name, condition, episode, outcome, source, parent_run_id
+    )
+    return RunArtifacts(run=run, label=label, meta=meta, transcript=episode.transcript)
 
 
 def save(artifacts: RunArtifacts, runs_dir: Path) -> Path:
@@ -99,6 +110,7 @@ def save(artifacts: RunArtifacts, runs_dir: Path) -> Path:
     (out / "run.json").write_text(artifacts.run.model_dump_json(indent=1))
     (out / "label.json").write_text(artifacts.label.model_dump_json(indent=1))
     (out / "meta.json").write_text(json.dumps(asdict(artifacts.meta), indent=1))
+    (out / "transcript.json").write_text(transcript.dumps(artifacts.transcript))
     return out
 
 
@@ -106,4 +118,6 @@ def load(run_dir: Path) -> RunArtifacts:
     run = RunRecord.model_validate_json((run_dir / "run.json").read_text())
     label = LabelRecord.model_validate_json((run_dir / "label.json").read_text())
     meta = RunMeta(**json.loads((run_dir / "meta.json").read_text()))
-    return RunArtifacts(run=run, label=label, meta=meta)
+    turns_file = run_dir / "transcript.json"
+    turns = transcript.loads(turns_file.read_text()) if turns_file.exists() else ()
+    return RunArtifacts(run=run, label=label, meta=meta, transcript=turns)
