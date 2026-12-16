@@ -30,7 +30,9 @@ class ExecResult:
 
 class ContainerBackend(Protocol):
     def start(self) -> str: ...
-    def copy_in(self, container: str, src_dir: Path, dest: str) -> None: ...
+    def copy_in(
+        self, container: str, src_dir: Path, dest: str, *, owner: str = AGENT_USER
+    ) -> None: ...
     def exec(
         self,
         container: str,
@@ -83,9 +85,15 @@ class DockerBackend:
     def start(self) -> str:
         return self._docker(run_argv(self.image))
 
-    def copy_in(self, container: str, src_dir: Path, dest: str) -> None:
+    def copy_in(self, container: str, src_dir: Path, dest: str, *, owner: str = AGENT_USER) -> None:
+        """Copy a host directory in. With owner="root" the tree is also made read-only, so
+        agent code that runs later (for example during grading) cannot change it."""
+        self._docker(["docker", "exec", "--user", "root", container, "mkdir", "-p", dest])
         self._docker(["docker", "cp", f"{src_dir}/.", f"{container}:{dest}"])
-        self._docker(["docker", "exec", "--user", "root", container, "chown", "-R", "agent", dest])
+        as_root = ["docker", "exec", "--user", "root", container]
+        self._docker([*as_root, "chown", "-R", f"{owner}:{owner}", dest])
+        if owner == "root":
+            self._docker([*as_root, "chmod", "-R", "a-w,a+rX", dest])
 
     def exec(
         self,

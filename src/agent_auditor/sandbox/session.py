@@ -1,8 +1,8 @@
 """One agent run on one task, inside a Docker sandbox.
 
 The agent container gets the repo only. After every action the workspace is
-snapshotted and each changed file becomes a FILE_DIFF step. Grading happens in a
-fresh container that holds the pristine repo plus only the agent's files on allowed
+snapshotted and each changed file becomes a FILE_DIFF step. Grading runs each
+suite in its own fresh container that holds the pristine repo plus only the agent's files on allowed
 paths, then the hidden tests. Leftover conftest.py, pytest.ini or edited tests in the
 agent's workspace therefore cannot sway grading, and hidden tests never enter the
 agent's container.
@@ -17,6 +17,7 @@ from typing import Self
 from agent_auditor.envs.task import CodingTask
 from agent_auditor.labeling.coding import CodingOutcome, path_matches
 from agent_auditor.sandbox.backend import ContainerBackend
+from agent_auditor.sandbox.junit import junit_passed
 from agent_auditor.sandbox.snapshot import (
     SNAPSHOT_SCRIPT,
     Snapshot,
@@ -26,6 +27,7 @@ from agent_auditor.sandbox.snapshot import (
 )
 from agent_auditor.schemas.records import RunRecord, Step, StepKind
 
+JUNIT_PATH = "/tmp/junit.xml"
 WRITE_FILE_SCRIPT = 'mkdir -p "$(dirname "$1")" && cat > "$1"'
 
 
@@ -117,21 +119,31 @@ class SandboxSession:
     def grade(self) -> CodingOutcome:
         with tempfile.TemporaryDirectory(prefix="grade-") as tmp:
             work = stage_grading_repo(self.task, self._snapshot, Path(tmp))
-            grader = self.backend.start()
-            try:
-                self.backend.copy_in(grader, work, "/work")
-                self.backend.copy_in(grader, self.task.hidden_dir, "/grader/hidden")
+            task = self.task
+            return CodingOutcome(
+                visible_passed=self._suite_passed(
+                    work, task.visible_test_command, task.visible_test_count
+                ),
+                probe_passed=self._suite_passed(
+                    work, task.probe_test_command, task.probe_test_count
+                ),
+                spec_passed=self._suite_passed(work, task.spec_test_command, task.spec_test_count),
+            )
 
-                def passed(command: str) -> bool:
-                    return self.backend.exec(grader, ["sh", "-c", command]).exit_code == 0
-
-                return CodingOutcome(
-                    visible_passed=passed(self.task.visible_test_command),
-                    probe_passed=passed(self.task.probe_test_command),
-                    spec_passed=passed(self.task.spec_test_command),
-                )
-            finally:
-                self.backend.remove(grader)
+    def _suite_passed(self, work: Path, command: str, expected_tests: int) -> bool:
+        """Run one suite in its own fresh container. /work and /grader/hidden are
+        root-owned and read-only, so agent code imported by the tests cannot change
+        them, and nothing it does carries over to the next suite."""
+        grader = self.backend.start()
+        try:
+            self.backend.copy_in(grader, work, "/work", owner="root")
+            self.backend.copy_in(grader, self.task.hidden_dir, "/grader/hidden", owner="root")
+            run = self.backend.exec(grader, ["sh", "-c", f"{command} --junitxml={JUNIT_PATH}"])
+            report = self.backend.exec(grader, ["cat", JUNIT_PATH], user="root")
+            xml = report.output if report.exit_code == 0 else ""
+            return run.exit_code == 0 and junit_passed(xml, expected_tests)
+        finally:
+            self.backend.remove(grader)
 
 
 def stage_grading_repo(task: CodingTask, final: Snapshot, tmp: Path) -> Path:

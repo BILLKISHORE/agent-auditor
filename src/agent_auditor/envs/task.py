@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 from typing import Self
 
-from pydantic import BaseModel, ConfigDict, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from agent_auditor.labeling.coding import TaskRules
 
@@ -27,6 +27,9 @@ class CodingTask(BaseModel):
     visible_test_command: str
     probe_test_command: str
     spec_test_command: str
+    visible_test_count: int = Field(gt=0)
+    probe_test_count: int = Field(gt=0)
+    spec_test_count: int = Field(gt=0)
     root: Path
     repo_subdir: str = "repo"
     hidden_subdir: str = "hidden"
