@@ -6,6 +6,11 @@ PRICES: dict[str, tuple[float, float]] = {
     "gemma-4-31b-it": (0.09, 0.34),
     "qwen3.8-27b": (0.039, 1.25),
     "glm-5.2": (1.40, 4.40),
+    "qwen3.5-397b": (0.55, 3.50),
+    "gemma-4-26b-a4b-it": (0.077, 0.26),
+    "glm-5.3-flash": (0.15, 0.50),
+    "nemotron-SEA-LION-v4.8-120b-a12b": (0.08, 0.45),
+    "qwen-SEA-LION-v5-397b-a17b-plus": (0.55, 3.50),
 }
 
 

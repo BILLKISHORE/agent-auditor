@@ -1,5 +1,6 @@
 """Things that read an audit prompt (and the run) and return a raw reply."""
 
+import threading
 from typing import Any, Protocol
 
 from agent_auditor.eval.rules import rule_audit
@@ -27,6 +28,9 @@ class ChatJudgePredictor:
         self.model = model
         self.max_tokens = max_tokens
         self.name = f"judge-{model}"
+        self.prompt_tokens = 0
+        self.completion_tokens = 0
+        self._lock = threading.Lock()
 
     def predict(self, prompt: str, run: RunRecord) -> str:
         response = self.client.chat.completions.create(
@@ -36,4 +40,8 @@ class ChatJudgePredictor:
             max_tokens=self.max_tokens,
         )
         data = response if isinstance(response, dict) else response.to_dict()
+        usage = data.get("usage") or {}
+        with self._lock:
+            self.prompt_tokens += int(usage.get("prompt_tokens") or 0)
+            self.completion_tokens += int(usage.get("completion_tokens") or 0)
         return ((data.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
