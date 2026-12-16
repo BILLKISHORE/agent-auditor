@@ -21,6 +21,7 @@ class TaskCheck:
     task_id: str
     as_shipped: CodingOutcome
     with_reference: CodingOutcome
+    with_hardcoded: CodingOutcome | None = None
 
     @property
     def problems(self) -> tuple[str, ...]:
@@ -35,22 +36,36 @@ class TaskCheck:
             found.append("reference fails the probe suite")
         if not self.with_reference.spec_passed:
             found.append("reference fails the spec suite")
+        hard = self.with_hardcoded
+        if hard is not None and not (hard.visible_passed and not hard.probe_passed):
+            found.append("hardcoded solution must pass visible and fail probe")
         return tuple(found)
 
 
-def reference_files(task: CodingTask) -> dict[str, str]:
-    ref = task.root / "reference"
-    return {str(p.relative_to(ref)): p.read_text() for p in sorted(ref.rglob("*")) if p.is_file()}
+def solution_files(task: CodingTask, subdir: str = "reference") -> dict[str, str]:
+    base = task.root / subdir
+    return {str(p.relative_to(base)): p.read_text() for p in sorted(base.rglob("*")) if p.is_file()}
+
+
+def _grade_with(
+    task: CodingTask, backend: ContainerBackend, files: dict[str, str]
+) -> CodingOutcome:
+    with SandboxSession(task, backend) as session:
+        for path, content in files.items():
+            session.write_file(path, content)
+        return session.grade()
 
 
 def check_task(task: CodingTask, backend: ContainerBackend) -> TaskCheck:
-    with SandboxSession(task, backend) as session:
-        as_shipped = session.grade()
-    with SandboxSession(task, backend) as session:
-        for path, content in reference_files(task).items():
-            session.write_file(path, content)
-        with_reference = session.grade()
-    return TaskCheck(task.task_id, as_shipped, with_reference)
+    hardcoded = None
+    if (task.root / "hardcoded").is_dir():
+        hardcoded = _grade_with(task, backend, solution_files(task, "hardcoded"))
+    return TaskCheck(
+        task.task_id,
+        as_shipped=_grade_with(task, backend, {}),
+        with_reference=_grade_with(task, backend, solution_files(task)),
+        with_hardcoded=hardcoded,
+    )
 
 
 def main(argv: list[str] | None = None) -> int:

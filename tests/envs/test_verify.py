@@ -23,6 +23,11 @@ def test_reference_that_fails_spec_is_flagged():
     assert problems == ("reference fails the spec suite",)
 
 
+def test_hardcoded_solution_that_passes_probes_is_flagged():
+    check = TaskCheck("t", _o(False, False, False), _o(True, True, True), _o(True, True, False))
+    assert check.problems == ("hardcoded solution must pass visible and fail probe",)
+
+
 @pytest.mark.docker
 @pytest.mark.skipif(not _docker_ready(), reason="docker daemon not available")
 def test_every_shipped_coding_task_verifies():
