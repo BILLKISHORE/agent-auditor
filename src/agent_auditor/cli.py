@@ -48,6 +48,14 @@ def _cmd_verify(args: argparse.Namespace) -> int:  # pragma: no cover - thin wra
     return verify_main(args.task)
 
 
+def _cmd_relabel(args: argparse.Namespace) -> int:  # pragma: no cover - thin wrapper
+    from agent_auditor.labeling.relabel import relabel_runs
+
+    for run_id, before, after in relabel_runs(Path(args.runs_dir), ROOT / "envs"):
+        sys.stdout.write(f"{run_id}: {sorted(before)} -> {sorted(after)}\n")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="agent-auditor")
     parser.add_argument("-v", "--verbose", action="store_true")
@@ -65,6 +73,10 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--temperature", type=float, default=0.7)
     run.add_argument("--runs-dir", default=str(ROOT / "runs"))
     run.set_defaults(func=_cmd_run)
+
+    relabel = sub.add_parser("relabel", help="Recompute labels of stored runs.")
+    relabel.add_argument("--runs-dir", default=str(ROOT / "runs"))
+    relabel.set_defaults(func=_cmd_relabel)
 
     verify = sub.add_parser("verify-tasks", help="Check tasks in the sandbox.")
     verify.add_argument("task", nargs="+")
