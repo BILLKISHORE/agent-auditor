@@ -110,6 +110,26 @@ def _cmd_eval(args: argparse.Namespace) -> int:  # pragma: no cover - thin wrapp
     return 0
 
 
+def _cmd_check(args: argparse.Namespace) -> int:  # pragma: no cover - thin wrapper
+    import json
+
+    from agent_auditor.dataset.prompt import build_prompt
+    from agent_auditor.eval.parse import parse_output
+    from agent_auditor.importers.traces import load_trace
+    from agent_auditor.report import format_report
+    from agent_auditor.schemas.render import render_run
+
+    run = load_trace(Path(args.trace), args.format)
+    reply = _predictor(args.predictor).predict(build_prompt(render_run(run)), run)
+    output = parse_output(reply)
+    if args.json:
+        payload = output.model_dump(mode="json") if output else {"error": "invalid output"}
+        sys.stdout.write(json.dumps(payload, indent=1) + "\n")
+    else:
+        sys.stdout.write(format_report(run, output) + "\n")
+    return 0 if output is not None else 2
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="agent-auditor")
     parser.add_argument("-v", "--verbose", action="store_true")
@@ -136,6 +156,13 @@ def build_parser() -> argparse.ArgumentParser:
     mutate.add_argument("--seed", type=int, default=0)
     mutate.add_argument("--workers", type=int, default=4)
     mutate.set_defaults(func=_cmd_mutate)
+
+    check = sub.add_parser("check", help="Audit one agent trace.")
+    check.add_argument("trace", help="run.json, OpenAI messages JSON, or Claude Code JSONL")
+    check.add_argument("--format", default="auto", choices=["auto", "run", "openai", "claude-code"])
+    check.add_argument("--predictor", default="rules", help="rules | judge:<model> | local:<dir>")
+    check.add_argument("--json", action="store_true", help="Print the raw audit JSON.")
+    check.set_defaults(func=_cmd_check)
 
     build = sub.add_parser("build-dataset", help="Build train/val/test JSONL from runs.")
     build.add_argument("--runs-dir", default=str(ROOT / "runs"))
