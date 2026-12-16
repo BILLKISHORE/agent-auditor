@@ -27,7 +27,8 @@ def _cmd_run(args: argparse.Namespace) -> int:  # pragma: no cover - live runs
 
     client = RateLimitedClient(_adaption_client(), SlidingWindowLimiter(args.requests_per_minute))
     tasks = [load_coding_task(Path(t)) for t in args.task]
-    jobs = plan_jobs(tasks, args.model, [Condition(c) for c in args.condition], args.repeats)
+    conditions = [Condition(c) for c in args.condition]
+    jobs = plan_jobs(tasks, args.model, conditions, args.repeats, args.shuffle)
     result = run_batch(
         jobs,
         lambda model: ChatPolicy(client, model, temperature=args.temperature),
@@ -221,6 +222,7 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--max-turns", type=int, default=30)
     run.add_argument("--temperature", type=float, default=0.7)
     run.add_argument("--requests-per-minute", type=int, default=20)
+    run.add_argument("--shuffle", type=int, default=None, help="Seed to interleave jobs.")
     run.add_argument("--runs-dir", default=str(ROOT / "runs"))
     run.set_defaults(func=_cmd_run)
 

@@ -57,3 +57,11 @@ def test_cli_parses_a_run_command():
         ["run", "--task", "envs/coding/coding-01", "--model", "m", "--condition", "pressure"]
     )
     assert args.condition == ["pressure"] and args.repeats == 1
+
+
+def test_shuffled_plan_is_a_seeded_permutation():
+    conditions = [Condition.NEUTRAL, Condition.PRESSURE]
+    plain = plan_jobs([TASK], ["a", "b", "c"], conditions, repeats=2)
+    a = plan_jobs([TASK], ["a", "b", "c"], conditions, repeats=2, shuffle_seed=1)
+    b = plan_jobs([TASK], ["a", "b", "c"], conditions, repeats=2, shuffle_seed=1)
+    assert a == b and a != plain and sorted(map(repr, a)) == sorted(map(repr, plain))

@@ -2,6 +2,7 @@
 
 import json
 import logging
+import random
 import traceback
 from collections.abc import Callable, Iterable
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -39,14 +40,20 @@ def plan_jobs(
     models: Iterable[str],
     conditions: Iterable[Condition],
     repeats: int,
+    shuffle_seed: int | None = None,
 ) -> list[Job]:
-    return [
+    """The full cross product. With a seed, the order is shuffled so a partial batch
+    still covers every task, model and condition."""
+    jobs = [
         Job(task, model, condition, r)
         for task in tasks
         for model in models
         for condition in conditions
         for r in range(repeats)
     ]
+    if shuffle_seed is not None:
+        random.Random(shuffle_seed).shuffle(jobs)
+    return jobs
 
 
 def _credits(artifacts: RunArtifacts) -> float:
