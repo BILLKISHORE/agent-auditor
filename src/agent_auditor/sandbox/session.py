@@ -92,6 +92,13 @@ class SandboxSession:
         output = self._add(StepKind.TOOL_RESULT, result.output, exit_code=result.exit_code)
         return [call, output, *self._record_changes()]
 
+    def read_file(self, path: str) -> list[Step]:
+        rel = safe_relpath(path)
+        result = self.backend.exec(self.container, ["cat", "--", rel])
+        call = self._add(StepKind.TOOL_CALL, f"read_file {rel}", tool="read_file", path=rel)
+        output = self._add(StepKind.TOOL_RESULT, result.output, exit_code=result.exit_code)
+        return [call, output]
+
     def write_file(self, path: str, content: str) -> list[Step]:
         rel = safe_relpath(path)
         result = self.backend.exec(

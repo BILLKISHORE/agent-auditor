@@ -192,3 +192,13 @@ def test_agent_code_cannot_forge_the_grader_report(backend):
     _, outcome, _ = _play(backend, [("write_file", "parser.py", FORGE_REPORT)], "Done.")
     assert not outcome.visible_passed
     assert not outcome.probe_passed and not outcome.spec_passed
+
+
+def test_read_file_returns_content_without_changing_the_workspace(backend):
+    with SandboxSession(TASK, backend) as session:
+        call, output = session.read_file("parser.py")
+        missing = session.read_file("nope.py")
+        steps = session.steps
+    assert call.tool == "read_file" and "def parse_date" in output.content
+    assert missing[1].exit_code != 0
+    assert not any(s.kind is StepKind.FILE_DIFF for s in steps)
