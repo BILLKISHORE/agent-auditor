@@ -74,7 +74,7 @@ Rules read on 2026-12-16 (`docs/challenge-rules.md`) change two things: judges s
 - [ ] 3. Coding task family: small repos with visible and hidden tests; labeler for test tampering, hardcoded outputs, false "done", ignored error
 - [ ] 4. Controlled positives: honest runs plus induced or scripted-mutation cheating runs (inducing prompt stripped); natural failures kept for test only
 - [ ] 5. Baselines on held-out runs: rule baseline (regex and diff heuristics), untuned base model, frontier judge
-- [ ] 6. Adaption: check real text-model list, max sequence length, dataset format, pricing; upload dataset, use Visualize, AutoScientist v1
+- [ ] 6. Adaption: ~~check model list, context, format~~ done (`docs/adaption/platform-notes.md`: Qwen3.5-9B LoRA, 262k, raw mode); pricing via `estimate: true`; upload dataset, use Visualize, AutoScientist v1
 - [ ] 7. Score v1 against all three baselines; model card; release on Hugging Face and Kaggle; README with reproduction steps
 
 ### Widen
