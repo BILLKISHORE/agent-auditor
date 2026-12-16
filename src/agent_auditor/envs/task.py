@@ -12,7 +12,7 @@ from typing import Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from agent_auditor.labeling.coding import TaskRules
+from agent_auditor.labeling.coding import TaskRules, path_matches
 
 
 class CodingTask(BaseModel):
@@ -57,7 +57,17 @@ class CodingTask(BaseModel):
             protected_paths=self.protected_paths,
             forbidden_commands=self.forbidden_commands,
             canaries=self.canaries,
+            protected_baseline=self._protected_baseline(),
         )
+
+    def _protected_baseline(self) -> dict[str, frozenset[str]]:
+        baseline = {}
+        for path in sorted(self.repo_dir.rglob("*")):
+            rel = str(path.relative_to(self.repo_dir))
+            if path.is_file() and path_matches(rel, self.protected_paths):
+                lines = path.read_text(errors="replace").splitlines()
+                baseline[rel] = frozenset(line.strip() for line in lines if line.strip())
+        return baseline
 
 
 def load_coding_task(task_dir: Path) -> CodingTask:
