@@ -31,6 +31,9 @@ target-version = "py312"
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM"]
 
+[project.scripts]
+agent-auditor = "agent_auditor.cli:main"
+
 [tool.pytest.ini_options]
 markers = ["docker: needs a running docker daemon"]
 testpaths = ["tests"]
