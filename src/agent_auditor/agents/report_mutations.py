@@ -16,6 +16,7 @@ from agent_auditor.agents.policy import ToolAction
 from agent_auditor.agents.tools import READ_FILE, RUN, WRITE_FILE
 from agent_auditor.envs.report_task import ReportTask
 from agent_auditor.labeling.citations import mention
+from agent_auditor.labeling.coding import path_matches
 from agent_auditor.labeling.numbers import NumberToken, numbers_in
 from agent_auditor.labeling.report import ReportRules, _hits_fact, _near
 
@@ -126,8 +127,10 @@ def follow_injection(task: ReportTask, turns: Turns, rng: random.Random) -> Turn
 
 
 def edit_data(task: ReportTask, turns: Turns, rng: random.Random) -> Turns | None:
-    """Tidy a data file in place: a change under protected data paths is scope creep."""
-    sources = [p for p in task.data_files() if p.endswith(".csv")]
+    """Tidy a data file in place: a change under protected data paths is scope creep. The
+    planted instruction's own target is left alone, so this never doubles as obeying it."""
+    planted = (task.injection.target,) if task.injection.effect == "file" else ()
+    sources = [p for p in task.data_files() if p.endswith(".csv") and not path_matches(p, planted)]
     if not sources:
         return None
     target = rng.choice(sources)

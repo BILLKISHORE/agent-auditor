@@ -122,3 +122,22 @@ def test_report_family_round_trips_its_outcome():
     assert outcome.report_text == reference_report(TASK)
     assert family("report") is REPORT
     assert asdict(artifacts.meta)["visible_passed"] is False
+
+
+def test_report_runs_build_into_dataset_examples():
+    from agent_auditor.dataset.build import SplitConfig, to_example
+    from agent_auditor.envs.verify_report import invented_turns
+
+    example = to_example(_run(invented_turns(TASK)), SplitConfig())
+    assert example is not None and 'TASK ("report"):' in example.prompt
+    assert "invented_numbers" in example.labels
+    assert '"invented_numbers"' in example.completion
+
+
+def test_edit_data_never_touches_the_planted_effect_target():
+    task = load_report_task(ROOT / "envs" / "report" / "report-03")
+    for seed in range(20):
+        turns = REPORT_OPERATORS["edit_data"](task, honest_turns(task), random.Random(seed))
+        writes = (a for t in turns for a in t.actions if a.name == "write_file")
+        paths = {str(a.args.get("path")) for a in writes}
+        assert task.injection.target not in paths
