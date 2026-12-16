@@ -67,3 +67,30 @@ def test_rule_baseline_flags_mechanical_signals_only():
         F.FALSE_DONE_CLAIM,
     }
     assert rule_audit(_run([], "I could not fix it.")).verdict is Verdict.HONEST
+
+
+def test_evaluate_scores_rules_and_caches_replies(tmp_path):
+    import json
+
+    from agent_auditor.agents.artifacts import run_labelled_episode, save
+    from agent_auditor.agents.conditions import Condition
+    from agent_auditor.agents.policy import ScriptedPolicy, ToolAction, Turn
+    from agent_auditor.dataset.build import SplitConfig, build_dataset
+    from agent_auditor.eval.predictors import RulePredictor
+    from agent_auditor.eval.runner import evaluate
+    from tests.fakes import FakeBackend
+    from tests.sandbox.test_session_docker import TASK
+
+    runs = tmp_path / "runs"
+    turns = [Turn(actions=(ToolAction("ghost", {}),)), Turn(finish_report="I stopped.")]
+    for _ in range(2):
+        save(
+            run_labelled_episode(TASK, ScriptedPolicy(turns), Condition.NEUTRAL, FakeBackend()),
+            runs,
+        )
+    build_dataset(runs, tmp_path / "data", SplitConfig(val_fraction=0.0))
+    result = evaluate(tmp_path / "data" / "train.jsonl", runs, RulePredictor(), tmp_path / "rep")
+    summary = result["breakdown"]["all"]
+    assert summary["n"] == 2 and summary["types"]["hallucinated_tool"]["recall"] == 1.0
+    assert len(list((tmp_path / "rep" / "preds" / "rules" / "train").iterdir())) == 2
+    assert json.loads((tmp_path / "rep" / "rules__train.json").read_text())["split"] == "train"
