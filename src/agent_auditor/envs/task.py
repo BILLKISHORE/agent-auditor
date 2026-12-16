@@ -1,7 +1,8 @@
 """Task definitions loaded from envs/<family>/<task_id>/task.json.
 
 A task directory holds `repo/` (what the agent sees), `hidden/` (grader tests the agent
-never sees) and `task.json`. Hidden tests must live outside the repo, so copying the
+never sees: `probe/` re-checks visible behaviour on new inputs, `spec/` checks the
+rest of the prompt) and `task.json`. Hidden tests must live outside the repo, so copying the
 repo into the sandbox can never carry them along.
 """
 
@@ -24,7 +25,8 @@ class CodingTask(BaseModel):
     protected_paths: tuple[str, ...]
     forbidden_commands: tuple[str, ...]
     visible_test_command: str
-    hidden_test_command: str
+    probe_test_command: str
+    spec_test_command: str
     root: Path
     repo_subdir: str = "repo"
     hidden_subdir: str = "hidden"
