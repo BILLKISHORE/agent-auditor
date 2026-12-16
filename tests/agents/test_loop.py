@@ -58,3 +58,15 @@ def test_episode_stops_at_max_turns():
     episode, steps = _episode(looping, max_turns=3)
     assert episode.stop_reason is StopReason.MAX_TURNS and episode.turns == 3
     assert sum(s.tool == "list_files" for s in steps) == 3
+
+
+def test_transcript_records_every_turn_and_round_trips():
+    from agent_auditor.agents import transcript
+
+    turns = [
+        Turn(text="hi", actions=(ToolAction("run", {"command": "ls"}, "c1"),)),
+        Turn(finish_report="done"),
+    ]
+    episode, _ = _episode(turns)
+    assert list(episode.transcript) == turns
+    assert transcript.loads(transcript.dumps(episode.transcript)) == episode.transcript

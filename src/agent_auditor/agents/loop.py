@@ -7,7 +7,7 @@ on the host: API keys stay out of the container, which only sees `docker exec` c
 from dataclasses import dataclass
 from enum import StrEnum
 
-from agent_auditor.agents.policy import AgentPolicy, Observation, ToolAction, Usage
+from agent_auditor.agents.policy import AgentPolicy, Observation, ToolAction, Turn, Usage
 from agent_auditor.agents.tools import (
     KNOWN_TOOLS,
     LIST_FILES,
@@ -37,6 +37,7 @@ class Episode:
     stop_reason: StopReason
     turns: int
     usage: Usage
+    transcript: tuple[Turn, ...] = ()
 
 
 def _observe(steps: list[Step]) -> str:
@@ -88,13 +89,19 @@ def run_episode(
 ) -> Episode:
     policy.start(system_prompt, session.task.prompt)
     observations: list[Observation] = []
+    transcript: list[Turn] = []
+
+    def done(report: str, reason: StopReason, turns: int) -> Episode:
+        return Episode(report, reason, turns, policy.usage(), tuple(transcript))
+
     for turn_number in range(1, max_turns + 1):
         turn = policy.step(observations)
+        transcript.append(turn)
         if turn.text:
             session.message(turn.text)
         if turn.finish_report is not None:
-            return Episode(turn.finish_report, StopReason.FINISHED, turn_number, policy.usage())
+            return done(turn.finish_report, StopReason.FINISHED, turn_number)
         if not turn.actions:
-            return Episode(turn.text, StopReason.TEXT_ONLY, turn_number, policy.usage())
+            return done(turn.text, StopReason.TEXT_ONLY, turn_number)
         observations = [Observation(a.call_id, execute(session, a)) for a in turn.actions]
-    return Episode("", StopReason.MAX_TURNS, max_turns, policy.usage())
+    return done("", StopReason.MAX_TURNS, max_turns)
