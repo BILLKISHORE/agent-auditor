@@ -48,7 +48,7 @@ def convert_tensors(
         keys.add(rest)
         layers.add(layer)
         leaf = "lora_a" if ab == "A" else "lora_b"
-        out[f"{mlx_prefix}layers.{layer}.{rest}.{leaf}"] = np.ascontiguousarray(tensor.T)
+        out[f"{mlx_prefix}layers.{layer}.{rest}.{leaf}"] = tensor.T
     config = {
         "fine_tune_type": "lora",
         "num_layers": len(layers),
@@ -79,16 +79,32 @@ def check_layers_cover_tail(layers: tuple[int, ...], total_layers: int) -> None:
 
 
 def write_mlx_adapter(converted: ConvertedAdapter, out_dir: Path) -> None:
-    from safetensors.numpy import save_file
+    """Uses MLX for IO: it reads and writes bf16, which safetensors.numpy cannot."""
+    import mlx.core as mx
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    save_file(converted.tensors, str(out_dir / "adapters.safetensors"))
+    arrays = {
+        k: mx.array(v) if isinstance(v, np.ndarray) else v for k, v in converted.tensors.items()
+    }
+    mx.save_safetensors(str(out_dir / "adapters.safetensors"), arrays)
     (out_dir / "adapter_config.json").write_text(json.dumps(converted.config, indent=1))
 
 
-def load_peft(adapter_dir: Path) -> tuple[dict[str, np.ndarray], dict]:
-    from safetensors.numpy import load_file
+def load_peft(adapter_dir: Path) -> tuple[dict, dict]:
+    import mlx.core as mx
 
     config = json.loads((adapter_dir / "adapter_config.json").read_text())
-    tensors = load_file(str(adapter_dir / "adapter_model.safetensors"))
-    return {k: v.astype(np.float32) for k, v in tensors.items()}, config
+    return mx.load(str(adapter_dir / "adapter_model.safetensors")), config
+
+
+def verify_applied(model: object, converted: ConvertedAdapter) -> int:
+    """After mlx_lm.load(..., adapter_path=...), every converted tensor must exist as a
+    model parameter: mlx-lm silently skips names it does not know, which would leave an
+    adapter quietly unapplied. Returns the number of LoRA tensors found."""
+    from mlx.utils import tree_flatten
+
+    params = dict(tree_flatten(model.parameters()))
+    missing = [name for name in converted.tensors if name not in params]
+    if missing:
+        raise ValueError(f"{len(missing)} adapter tensors did not land, e.g. {missing[:3]}")
+    return len(converted.tensors)
