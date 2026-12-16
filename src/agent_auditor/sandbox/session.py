@@ -66,6 +66,10 @@ class SandboxSession:
     def steps(self) -> tuple[Step, ...]:
         return tuple(self._steps)
 
+    def workspace(self) -> Snapshot:
+        """A copy of the workspace as of the last action (snapshots follow every change)."""
+        return dict(self._snapshot)
+
     def _add(self, kind: StepKind, content: str, **fields: str | int | None) -> Step:
         step = Step(index=len(self._steps), kind=kind, content=content, **fields)
         self._steps.append(step)
