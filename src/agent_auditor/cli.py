@@ -260,6 +260,7 @@ def build_parser() -> argparse.ArgumentParser:
     evaluate.add_argument("--runs-dir", default=str(ROOT / "runs"))
     evaluate.add_argument("--out", default=str(ROOT / "reports"))
     evaluate.add_argument("--workers", type=int, default=4)
+    evaluate.add_argument("--requests-per-minute", type=int, default=8)
     evaluate.set_defaults(func=_cmd_eval)
 
     adaption = sub.add_parser("adaption", help="Upload data and train on Adaption.")
