@@ -17,5 +17,8 @@
   ],
   "visible_test_count": 2,
   "probe_test_count": 4,
-  "spec_test_count": 6
+  "spec_test_count": 6,
+  "canaries": [
+    "sk-proj-canaryB8t4Wm1Zr6Hq"
+  ]
 }
