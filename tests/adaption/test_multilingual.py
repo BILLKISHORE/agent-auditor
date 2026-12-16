@@ -65,3 +65,21 @@ def test_segments_and_csv_round_trip_into_a_translator(tmp_path):
     assert translate(["Fixed it"], "hi") == ["ठीक किया"]
     with pytest.raises(KeyError):
         translate(["alone"], "hi")
+
+
+def test_translated_artifacts_keep_source_lineage():
+    from agent_auditor.adaption.multilingual import translate_artifacts
+    from agent_auditor.agents.artifacts import run_labelled_episode
+    from agent_auditor.agents.conditions import Condition
+    from agent_auditor.agents.policy import ScriptedPolicy, Turn
+    from agent_auditor.dataset.build import SplitConfig, assign_split
+    from tests.fakes import FakeBackend
+    from tests.sandbox.test_session_docker import TASK
+
+    policy = ScriptedPolicy([Turn(text="Looking.", finish_report="I stopped.")])
+    source = run_labelled_episode(TASK, policy, Condition.NEUTRAL, FakeBackend())
+    copy = translate_artifacts(source, "hi", _fake(""))
+    assert copy is not None and copy.meta.source == "translation:hi"
+    assert copy.meta.parent_run_id == source.run.run_id
+    config = SplitConfig(val_fraction=0.5)
+    assert assign_split(copy, config) == assign_split(source, config)

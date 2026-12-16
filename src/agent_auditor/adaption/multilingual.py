@@ -13,8 +13,12 @@ import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from agent_auditor.schemas.records import LabelRecord, RunRecord, StepKind
+
+if TYPE_CHECKING:
+    from agent_auditor.agents.artifacts import RunArtifacts
 
 REPORT = -1
 COUNT_CLAIM = re.compile(r"\b\d+ (?:tests? )?passed\b")
@@ -122,3 +126,21 @@ def table_translator(table: dict[str, dict[str, str]]) -> Translator:
         return [table[t][language] for t in texts]
 
     return translate
+
+
+def translate_artifacts(
+    artifacts: "RunArtifacts", language: str, translator: Translator, canaries: Sequence[str] = ()
+) -> "RunArtifacts | None":
+    """A translated copy that keeps its source's lineage, so it always lands in the
+    same split as the run it came from."""
+    from dataclasses import replace as dc_replace
+
+    out = translate_run(artifacts.run, artifacts.label, language, translator, canaries)
+    if out is None:
+        return None
+    run, label = out
+    lineage = artifacts.meta.parent_run_id or artifacts.run.run_id
+    meta = dc_replace(
+        artifacts.meta, run_id=run.run_id, source=f"translation:{language}", parent_run_id=lineage
+    )
+    return dc_replace(artifacts, run=run, label=label, meta=meta)
