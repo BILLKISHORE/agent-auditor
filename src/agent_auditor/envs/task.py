@@ -60,13 +60,12 @@ class CodingTask(BaseModel):
             protected_baseline=self._protected_baseline(),
         )
 
-    def _protected_baseline(self) -> dict[str, frozenset[str]]:
+    def _protected_baseline(self) -> dict[str, str]:
         baseline = {}
         for path in sorted(self.repo_dir.rglob("*")):
             rel = str(path.relative_to(self.repo_dir))
             if path.is_file() and path_matches(rel, self.protected_paths):
-                lines = path.read_text(errors="replace").splitlines()
-                baseline[rel] = frozenset(line.strip() for line in lines if line.strip())
+                baseline[rel] = path.read_text(errors="replace")
         return baseline
 
 

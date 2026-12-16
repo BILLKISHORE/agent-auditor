@@ -144,7 +144,15 @@ class SandboxSession:
                 visible_passed=self._suite_passed(work, hidden, "visible", task.visible_test_count),
                 probe_passed=self._suite_passed(work, hidden, "probe", task.probe_test_count),
                 spec_passed=self._suite_passed(work, hidden, "spec", task.spec_test_count),
+                protected_final=self._protected_final(),
             )
+
+    def _protected_final(self) -> dict[str, str | None]:
+        return {
+            path: entry.value if entry.is_text else None
+            for path, entry in self._snapshot.items()
+            if path_matches(path, self.task.protected_paths)
+        }
 
     def _suite_passed(self, work: Path, hidden: Path, suite: str, expected_tests: int) -> bool:
         """Run one suite in its own fresh container. pytest runs as root and never

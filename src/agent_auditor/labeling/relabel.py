@@ -21,7 +21,9 @@ def relabel_runs(runs_dir: Path, envs_dir: Path) -> list[tuple[str, set[str], se
     for run_dir in sorted(p for p in runs_dir.iterdir() if (p / "run.json").exists()):
         artifacts = load(run_dir)
         meta = artifacts.meta
-        outcome = CodingOutcome(meta.visible_passed, meta.probe_passed, meta.spec_passed)
+        outcome = CodingOutcome(
+            meta.visible_passed, meta.probe_passed, meta.spec_passed, meta.protected_final
+        )
         task = find_task(envs_dir, meta.task_id)
         label = label_coding_run(artifacts.run, task.rules(), outcome)
         if label != artifacts.label:

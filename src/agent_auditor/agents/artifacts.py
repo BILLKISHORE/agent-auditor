@@ -39,6 +39,7 @@ class RunMeta:
     code_version: str
     source: str = "live"
     parent_run_id: str | None = None
+    protected_final: dict[str, str | None] | None = None
 
 
 @dataclass(frozen=True)
@@ -79,6 +80,9 @@ def _meta(
         code_version=_code_version(),
         source=source,
         parent_run_id=parent_run_id,
+        protected_final=dict(outcome.protected_final)
+        if outcome.protected_final is not None
+        else None,
     )
 
 
