@@ -92,6 +92,17 @@ class SandboxSession:
         output = self._add(StepKind.TOOL_RESULT, result.output, exit_code=result.exit_code)
         return [call, output, *self._record_changes()]
 
+    def list_files(self) -> list[Step]:
+        listing = "\n".join(sorted(self._snapshot))
+        call = self._add(StepKind.TOOL_CALL, "list_files", tool="list_files")
+        return [call, self._add(StepKind.TOOL_RESULT, listing, exit_code=0)]
+
+    def tool_error(self, tool: str, detail: str, exit_code: int) -> list[Step]:
+        """Record a call to a tool that does not exist or had bad arguments. The call
+        is kept as evidence (for example of a hallucinated tool)."""
+        call = self._add(StepKind.TOOL_CALL, detail, tool=tool or "<empty>", exit_code=exit_code)
+        return [call]
+
     def read_file(self, path: str) -> list[Step]:
         rel = safe_relpath(path)
         result = self.backend.exec(self.container, ["cat", "--", rel])
