@@ -100,6 +100,10 @@ def _predictor(spec: str, rpm: int = 8):  # pragma: no cover - needs network for
 
         client = RateLimitedClient(_adaption_client(), SlidingWindowLimiter(rpm))
         return ChatJudgePredictor(client, spec.removeprefix("judge:"))
+    if spec.startswith("local:"):
+        from agent_auditor.local.mlx_predictor import from_spec
+
+        return from_spec(spec)
     raise SystemExit(f"unknown predictor {spec!r}")
 
 
