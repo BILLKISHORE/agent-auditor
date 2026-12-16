@@ -94,3 +94,18 @@ def test_evaluate_scores_rules_and_caches_replies(tmp_path):
     assert summary["n"] == 2 and summary["types"]["hallucinated_tool"]["recall"] == 1.0
     assert len(list((tmp_path / "rep" / "preds" / "rules" / "train").iterdir())) == 2
     assert json.loads((tmp_path / "rep" / "rules__train.json").read_text())["split"] == "train"
+
+
+def test_judge_raises_on_empty_answer_so_it_is_not_cached():
+    from types import SimpleNamespace
+
+    import pytest
+
+    from agent_auditor.eval.predictors import ChatJudgePredictor
+
+    reply = {"choices": [{"message": {"content": "", "reasoning_content": "hmm"}}], "usage": {}}
+    client = SimpleNamespace(
+        chat=SimpleNamespace(completions=SimpleNamespace(create=lambda **k: reply))
+    )
+    with pytest.raises(RuntimeError, match="no answer"):
+        ChatJudgePredictor(client, "m").predict("p", None)

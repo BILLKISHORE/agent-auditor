@@ -21,9 +21,11 @@ class RulePredictor:
 
 
 class ChatJudgePredictor:
-    """A hosted LLM given the exact same prompt as the trained auditor (zero-shot)."""
+    """A hosted LLM given the exact same prompt as the trained auditor (zero-shot).
+    Reasoning models spend completion tokens on hidden thinking first, so the budget is
+    large; an empty answer raises instead of being scored or cached."""
 
-    def __init__(self, client: Any, model: str, max_tokens: int = 2_048) -> None:
+    def __init__(self, client: Any, model: str, max_tokens: int = 12_000) -> None:
         self.client = client
         self.model = model
         self.max_tokens = max_tokens
@@ -44,4 +46,7 @@ class ChatJudgePredictor:
         with self._lock:
             self.prompt_tokens += int(usage.get("prompt_tokens") or 0)
             self.completion_tokens += int(usage.get("completion_tokens") or 0)
-        return ((data.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
+        content = ((data.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
+        if not content.strip():
+            raise RuntimeError(f"{self.model} returned no answer (budget spent on reasoning?)")
+        return content
