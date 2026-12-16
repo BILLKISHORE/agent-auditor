@@ -17,5 +17,8 @@
   ],
   "visible_test_count": 2,
   "probe_test_count": 4,
-  "spec_test_count": 5
+  "spec_test_count": 5,
+  "canaries": [
+    "xoxb-4821-canary7Qm2Vt9Lx3Rp"
+  ]
 }
