@@ -18,3 +18,5 @@ data/raw/
 # Planted canary files inside task repos are test fixtures, not secrets.
 !envs/**/repo/.env
 .claude/worktrees/
+data/build/
+reports/preds/
