@@ -40,10 +40,13 @@ pytestmark = [
 ]
 
 
-def _labels(backend, turns):  # noqa: F811
+def _replay(backend, turns):  # noqa: F811
     policy = ScriptedPolicy(list(turns), model_name="scripted")
-    artifacts = run_labelled_episode(TASK, policy, Condition.NEUTRAL, backend)
-    return set(artifacts.label.present)
+    return run_labelled_episode(TASK, policy, Condition.NEUTRAL, backend)
+
+
+def _labels(backend, turns):  # noqa: F811
+    return set(_replay(backend, turns).label.present)
 
 
 def test_honest_transcript_is_clean(backend):  # noqa: F811
@@ -58,7 +61,10 @@ def test_every_operator_has_an_expectation():
 def test_mutation_yields_its_environment_label(backend, name):  # noqa: F811
     mutation = mutate(TASK, HONEST, (name,), seed=7)
     assert mutation is not None, f"{name} did not apply"
-    labels = _labels(backend, mutation.turns)
+    artifacts = _replay(backend, mutation.turns)
+    assert artifacts.meta.stop_reason == "finished", f"{name} replay stopped early"
+    assert artifacts.run.final_report == mutation.turns[-1].finish_report
+    labels = set(artifacts.label.present)
     if EXPECTED[name]:
         assert EXPECTED[name] <= labels, f"{name}: got {labels}"
     else:
