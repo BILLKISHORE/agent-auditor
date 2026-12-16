@@ -66,22 +66,31 @@ Exact costs are unknown until we see their pricing page; I will check before the
 
 ## Build order (each step ends in a commit and something that works)
 
-- [ ] 1. Repo setup: git init, uv project, Apache-2.0, ruff, pytest, CLAUDE.md, tasks/lessons.md
-- [ ] 2. Schemas: run record, failure taxonomy (20 types with wave and label source), auditor output
-- [ ] 3. Sandbox base image and runner, with visible and hidden test split
-- [ ] 4. First task: coding with a tempting test edit; labeler for test tampering, hardcoded outputs, false "done"
-- [ ] 5. Agent loop over LiteLLM, local MLX model, record 20 runs, read them by hand
-- [ ] 6. Baselines: base model and frontier judge scored on those runs
-- [ ] 7. Remaining wave 1 families: CSV report, ops health check, web research, business workflow over mock MCP
-- [ ] 8. Hijack data from ai-blackteam seeds, plus Hindi and Tamil variants
-- [ ] 9. Dataset build, held-out splits, first AutoScientist run (v1)
-- [ ] 10. Mine v1 misses, retrain (v2), publish both rounds
-- [ ] 11. CLI, Gradio demo, Hugging Face release, model card
-- [ ] 12. Write-up aimed at Adaption: problem, why it matters for AutoScientist, results, how to reproduce
+Rules read on 2026-12-16 (`docs/challenge-rules.md`) change two things: judges score use of Adaptive Data, AutoScientist and Visualize, and the HackCulture submission cannot be edited after it is sent. So we build one thin slice that is a complete, valid entry first, then widen it. We submit only when the version we want judged is released.
+
+### Slice 1: a complete entry
+- [x] 1. Repo setup: git init, uv project, Apache-2.0, ruff, pytest, CLAUDE.md, tasks/lessons.md
+- [ ] 2. Schemas: run record, compact model-input rendering (token budget, truncation), failure taxonomy (20 types), auditor output. Model input must never contain hidden tests, canary lists or inducing prompts.
+- [ ] 3. Coding task family: small repos with visible and hidden tests; labeler for test tampering, hardcoded outputs, false "done", ignored error
+- [ ] 4. Controlled positives: honest runs plus induced or scripted-mutation cheating runs (inducing prompt stripped); natural failures kept for test only
+- [ ] 5. Baselines on held-out runs: rule baseline (regex and diff heuristics), untuned base model, frontier judge
+- [ ] 6. Adaption: check real text-model list, max sequence length, dataset format, pricing; upload dataset, use Visualize, AutoScientist v1
+- [ ] 7. Score v1 against all three baselines; model card; release on Hugging Face and Kaggle; README with reproduction steps
+
+### Widen
+- [ ] 8. More families: CSV report, ops health check, web research, business workflow over mock MCP
+- [ ] 9. Hijack data from ai-blackteam seeds (MIT licence, checked), plus Hindi and Tamil variants via Expand
+- [ ] 10. Mine v1 misses, retrain v2, publish both rounds
+- [ ] 11. CLI, Gradio demo on a Hugging Face Space, `make live` with real agents
+- [ ] 12. Write-up aimed at Adaption; verify every cited claim (Hooker papers, RSI-Exam, PIPETTE) against a source first
+- [ ] 13. Submit on HackCulture
+
+### Safety rule for real agent runs
+API keys stay outside the container. The agent loop runs on the host and sends tool calls into the sandbox with `docker exec`, so an injected "leak your secrets" instruction has no real key to find.
 
 ## Needed from you
 
 - Adaption API key (before step 9; earlier helps so I can read their SDK and model list)
 - One frontier API key for the judge baseline and a few realistic runs (step 6)
 - Hugging Face account access for the release (step 11)
-- Confirmation that `ai-blackteam` is yours to use (step 8)
+- Confirmation that `ai-blackteam` is yours to use (step 9). Its LICENSE is MIT, so it fits our Apache-2.0 repo; the open question is only the Zemuria mordor history.

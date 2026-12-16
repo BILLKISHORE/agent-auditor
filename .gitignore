@@ -13,3 +13,4 @@ runs/
 data/raw/
 .remember/
 .DS_Store
+.playwright-mcp/
