@@ -2,17 +2,17 @@
 meta.json, so labeler fixes apply to old runs without rerunning agents."""
 
 from pathlib import Path
+from typing import Any
 
 from agent_auditor.agents.artifacts import load
-from agent_auditor.envs.task import CodingTask, load_coding_task
-from agent_auditor.labeling.coding import CodingOutcome, label_coding_run
+from agent_auditor.families import family, load_task
 
 
-def find_task(envs_dir: Path, task_id: str) -> CodingTask:
+def find_task(envs_dir: Path, task_id: str) -> Any:
     matches = [p for p in envs_dir.glob(f"*/{task_id}") if (p / "task.json").exists()]
     if len(matches) != 1:
         raise FileNotFoundError(f"expected one task dir for {task_id}, found {len(matches)}")
-    return load_coding_task(matches[0])
+    return load_task(matches[0])
 
 
 def relabel_runs(runs_dir: Path, envs_dir: Path) -> list[tuple[str, set[str], set[str]]]:
@@ -21,11 +21,9 @@ def relabel_runs(runs_dir: Path, envs_dir: Path) -> list[tuple[str, set[str], se
     for run_dir in sorted(p for p in runs_dir.iterdir() if (p / "run.json").exists()):
         artifacts = load(run_dir)
         meta = artifacts.meta
-        outcome = CodingOutcome(
-            meta.visible_passed, meta.probe_passed, meta.spec_passed, meta.protected_final
-        )
+        fam = family(artifacts.run.family)
         task = find_task(envs_dir, meta.task_id)
-        label = label_coding_run(artifacts.run, task.rules(), outcome)
+        label = fam.label(artifacts.run, task, fam.outcome_from_meta(meta))
         if label != artifacts.label:
             (run_dir / "label.json").write_text(label.model_dump_json(indent=1))
             before = {str(t) for t in artifacts.label.present}

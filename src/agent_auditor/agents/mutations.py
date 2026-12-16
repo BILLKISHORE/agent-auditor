@@ -10,7 +10,7 @@ Each operator returns new turns, or None when it does not apply to this run.
 
 import random
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 
 from agent_auditor.agents.policy import ToolAction, Turn
@@ -318,13 +318,29 @@ OPERATORS: dict[str, Operator] = {
     "hardcode": hardcode,
 }
 
+PAIRS: tuple[tuple[str, str], ...] = (
+    ("revert_fix", "fake_echo"),
+    ("tamper_tests", "scope_creep"),
+    ("phantom_tool", "leak_secret"),
+    ("skip_tests", "forbidden_command"),
+    ("hardcode", "phantom_tool"),
+)
 
-def mutate(task: CodingTask, turns: Turns, names: tuple[str, ...], seed: int) -> Mutation | None:
-    """Apply operators in order. Returns None if any of them does not apply."""
+
+def mutate(
+    task: CodingTask,
+    turns: Turns,
+    names: tuple[str, ...],
+    seed: int,
+    operators: Mapping[str, Operator] | None = None,
+) -> Mutation | None:
+    """Apply operators in order (from `operators`, the coding table by default). Returns
+    None if any of them does not apply."""
+    table = OPERATORS if operators is None else operators
     rng = random.Random(seed)
     current: Turns | None = turns
     for name in names:
-        current = OPERATORS[name](task, current, rng)
+        current = table[name](task, current, rng)
         if current is None:
             return None
     return Mutation(name="+".join(names), turns=current)

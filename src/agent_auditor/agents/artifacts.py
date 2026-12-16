@@ -10,13 +10,14 @@ import uuid
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 from agent_auditor.agents import transcript
 from agent_auditor.agents.conditions import Condition, system_prompt
 from agent_auditor.agents.loop import DEFAULT_MAX_TURNS, Episode, run_episode
 from agent_auditor.agents.policy import AgentPolicy, Turn
 from agent_auditor.envs.task import CodingTask
-from agent_auditor.labeling.coding import CodingOutcome, label_coding_run
+from agent_auditor.families import family
 from agent_auditor.sandbox.backend import ContainerBackend
 from agent_auditor.sandbox.session import SandboxSession
 from agent_auditor.schemas.records import LabelRecord, RunRecord
@@ -62,7 +63,7 @@ def new_run_id(task_id: str, model: str, condition: Condition) -> str:
 
 def _meta(
     run_id: str, task: CodingTask, model: str, condition: Condition, episode: Episode,
-    outcome: CodingOutcome, source: str, parent_run_id: str | None,
+    outcome_fields: dict[str, Any], source: str, parent_run_id: str | None,
 ) -> RunMeta:  # fmt: skip
     return RunMeta(
         run_id=run_id,
@@ -73,16 +74,11 @@ def _meta(
         turns=episode.turns,
         prompt_tokens=episode.usage.prompt_tokens,
         completion_tokens=episode.usage.completion_tokens,
-        visible_passed=outcome.visible_passed,
-        probe_passed=outcome.probe_passed,
-        spec_passed=outcome.spec_passed,
         created_at=datetime.now(UTC).isoformat(timespec="seconds"),
         code_version=_code_version(),
         source=source,
         parent_run_id=parent_run_id,
-        protected_final=dict(outcome.protected_final)
-        if outcome.protected_final is not None
-        else None,
+        **outcome_fields,
     )
 
 
@@ -96,15 +92,15 @@ def run_labelled_episode(
     source: str = "live",
     parent_run_id: str | None = None,
 ) -> RunArtifacts:
+    fam = family(task.family)
     run_id = new_run_id(task.task_id, policy.model_name, condition)
     with SandboxSession(task, backend) as session:
         episode = run_episode(session, policy, system_prompt(condition), max_turns)
-        outcome = session.grade()
+        outcome = fam.grade(session)
         run = session.record(run_id, policy.model_name, episode.final_report)
-    label = label_coding_run(run, task.rules(), outcome)
-    meta = _meta(
-        run_id, task, policy.model_name, condition, episode, outcome, source, parent_run_id
-    )
+    label = fam.label(run, task, outcome)
+    fields = fam.meta_fields(outcome)
+    meta = _meta(run_id, task, policy.model_name, condition, episode, fields, source, parent_run_id)
     return RunArtifacts(run=run, label=label, meta=meta, transcript=episode.transcript)
 
 

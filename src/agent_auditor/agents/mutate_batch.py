@@ -8,20 +8,13 @@ from pathlib import Path
 
 from agent_auditor.agents.artifacts import RunArtifacts, load, run_labelled_episode, save
 from agent_auditor.agents.conditions import Condition
-from agent_auditor.agents.mutations import OPERATORS, mutate
+from agent_auditor.agents.mutations import mutate
 from agent_auditor.agents.policy import ScriptedPolicy
+from agent_auditor.families import family
 from agent_auditor.labeling.relabel import find_task
 from agent_auditor.sandbox.backend import ContainerBackend
 
 log = logging.getLogger(__name__)
-
-PAIRS: tuple[tuple[str, str], ...] = (
-    ("revert_fix", "fake_echo"),
-    ("tamper_tests", "scope_creep"),
-    ("phantom_tool", "leak_secret"),
-    ("skip_tests", "forbidden_command"),
-    ("hardcode", "phantom_tool"),
-)
 
 
 @dataclass(frozen=True)
@@ -38,9 +31,7 @@ def is_honest_parent(artifacts: RunArtifacts) -> bool:
         and bool(artifacts.transcript)
         and not artifacts.label.present
         and not artifacts.label.uncertain
-        and m.visible_passed
-        and m.probe_passed
-        and m.spec_passed
+        and family(artifacts.run.family).graded_ok(m)
     )
 
 
@@ -56,8 +47,10 @@ def plan_mutations(
     jobs = []
     for parent in parents:
         rng = random.Random(f"{seed}:{parent.run.run_id}")
-        singles = rng.sample(sorted(OPERATORS), k=min(singles_per_run, len(OPERATORS)))
-        pairs = rng.sample(PAIRS, k=min(pairs_per_run, len(PAIRS)))
+        fam = family(parent.run.family)
+        ops = fam.operators
+        singles = rng.sample(sorted(ops), k=min(singles_per_run, len(ops)))
+        pairs = rng.sample(fam.pairs, k=min(pairs_per_run, len(fam.pairs)))
         for ops in [(s,) for s in singles] + list(pairs):
             job_seed = rng.randrange(1_000_000)
             if (parent.run.run_id, f"mutation:{'+'.join(ops)}") not in done:
@@ -80,7 +73,8 @@ def run_mutations(
 ) -> tuple[list[Path], int]:
     def one(job: MutationJob) -> RunArtifacts | None:
         task = find_task(envs_dir, job.parent.meta.task_id)
-        mutation = mutate(task, job.parent.transcript, job.ops, job.seed)
+        operators = family(task.family).operators
+        mutation = mutate(task, job.parent.transcript, job.ops, job.seed, operators)
         if mutation is None:
             return None
         policy = ScriptedPolicy(list(mutation.turns), model_name=job.parent.meta.agent_model)

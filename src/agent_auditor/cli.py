@@ -22,11 +22,11 @@ def _cmd_run(args: argparse.Namespace) -> int:  # pragma: no cover - live runs
     from agent_auditor.agents.batch import log_credit_spend, plan_jobs, run_batch
     from agent_auditor.agents.chat import ChatPolicy
     from agent_auditor.agents.ratelimit import RateLimitedClient, SlidingWindowLimiter
-    from agent_auditor.envs.task import load_coding_task
+    from agent_auditor.families import load_task
     from agent_auditor.sandbox.backend import DockerBackend
 
     client = RateLimitedClient(_adaption_client(), SlidingWindowLimiter(args.requests_per_minute))
-    tasks = [load_coding_task(Path(t)) for t in args.task]
+    tasks = [load_task(Path(t)) for t in args.task]
     conditions = [Condition(c) for c in args.condition]
     jobs = plan_jobs(tasks, args.model, conditions, args.repeats, args.shuffle)
     result = run_batch(
