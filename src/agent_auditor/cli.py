@@ -230,6 +230,37 @@ def _cmd_cards(args: argparse.Namespace) -> int:  # pragma: no cover - thin wrap
     return 0
 
 
+def _cmd_convert(args: argparse.Namespace) -> int:  # pragma: no cover - needs model files
+    import json
+
+    from mlx.utils import tree_flatten
+    from mlx_lm import load
+
+    from agent_auditor.local import convert
+    from agent_auditor.local.mlx_predictor import MLXPredictor
+
+    base_model, _ = load(args.model)
+    names = [n for n, _ in tree_flatten(base_model.parameters())]
+    prefix = convert.mlx_layer_prefix(names)
+    total = len({n.split("layers.")[1].split(".")[0] for n in names if "layers." in n})
+    tensors, config = convert.load_peft(Path(args.peft))
+    converted = convert.convert_tensors(tensors, config, prefix)
+    convert.check_layers_cover_tail(converted.layers, total)
+    convert.write_mlx_adapter(converted, Path(args.out))
+    tuned = MLXPredictor(args.model, args.out)
+    tuned._ensure_loaded()
+    count = convert.verify_applied(tuned._model, converted)
+    row = json.loads(Path(args.probe).read_text().splitlines()[0])
+    base_reply = MLXPredictor(args.model).predict(row["prompt"], None)
+    tuned_reply = tuned.predict(row["prompt"], None)
+    sys.stdout.write(f"{count} LoRA tensors applied on {len(converted.layers)} layers\n")
+    sys.stdout.write(f"base:  {base_reply[:200]}\ntuned: {tuned_reply[:200]}\n")
+    if base_reply == tuned_reply:
+        sys.stderr.write("tuned output equals base output: adapter may not be applied\n")
+        return 1
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="agent-auditor")
     parser.add_argument("-v", "--verbose", action="store_true")
@@ -298,6 +329,13 @@ def build_parser() -> argparse.ArgumentParser:
     cards.add_argument("--split", default="test")
     cards.add_argument("--stats", default=str(ROOT / "data" / "build" / "stats.json"))
     cards.set_defaults(func=_cmd_cards)
+
+    conv = sub.add_parser("convert-adapter", help="PEFT LoRA -> MLX adapter, with checks.")
+    conv.add_argument("--peft", required=True, help="Downloaded AutoScientist adapter dir")
+    conv.add_argument("--model", default=str(ROOT / "models" / "qwen3.5-9b-8bit"))
+    conv.add_argument("--out", default=str(ROOT / "models" / "adapter-mlx"))
+    conv.add_argument("--probe", default=str(ROOT / "data" / "build" / "test.jsonl"))
+    conv.set_defaults(func=_cmd_convert)
 
     relabel = sub.add_parser("relabel", help="Recompute labels of stored runs.")
     relabel.add_argument("--runs-dir", default=str(ROOT / "runs"))
