@@ -1,7 +1,8 @@
-import numpy as np
 import pytest
 
-from agent_auditor.local.convert import (
+np = pytest.importorskip("numpy")
+
+from agent_auditor.local.convert import (  # noqa: E402
     check_layers_cover_tail,
     convert_tensors,
     mlx_layer_prefix,

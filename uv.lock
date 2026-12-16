@@ -44,6 +44,8 @@ dependencies = [
 local = [
     { name = "huggingface-hub" },
     { name = "mlx-lm" },
+    { name = "numpy" },
+    { name = "safetensors" },
 ]
 
 [package.dev-dependencies]
@@ -59,8 +61,10 @@ requires-dist = [
     { name = "adaption", specifier = ">=0.21.0" },
     { name = "huggingface-hub", marker = "extra == 'local'", specifier = ">=0.30" },
     { name = "mlx-lm", marker = "extra == 'local'", specifier = "==0.32.2" },
+    { name = "numpy", marker = "extra == 'local'", specifier = ">=2.0" },
     { name = "pydantic", specifier = ">=2.14.4" },
     { name = "python-dotenv", specifier = ">=1.2.4" },
+    { name = "safetensors", marker = "extra == 'local'", specifier = ">=0.4" },
 ]
 provides-extras = ["local"]
 

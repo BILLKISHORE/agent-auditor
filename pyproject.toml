@@ -33,7 +33,7 @@ target-version = "py312"
 select = ["E", "F", "I", "B", "UP", "SIM"]
 
 [project.optional-dependencies]
-local = ["mlx-lm==0.32.2", "huggingface-hub>=0.30"]
+local = ["mlx-lm==0.32.2", "huggingface-hub>=0.30", "numpy>=2.0", "safetensors>=0.4"]
 
 [project.scripts]
 agent-auditor = "agent_auditor.cli:main"
