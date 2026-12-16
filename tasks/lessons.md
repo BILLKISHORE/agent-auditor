@@ -32,3 +32,7 @@ Three steps: path-based (false positives on new test files), diff line sets (mis
 ## 2026-12-17: never gate a commit on a piped test command
 
 `uv run pytest ... | tail -1 && git commit` committed a red change, because the pipe's exit code is `tail`'s. Gate commits on the test command's own exit code (write output to a file and grep for " failed", or use `set -o pipefail`).
+
+## 2026-12-17: stop the validator arms race with a third state
+
+Five review rounds each widened what counted as tampering, and honest edits (`pytest.param`, `list("/-.")`) started to look like cheating. Since grading always runs the pristine tests, a missed bypass cannot change an outcome; it only affects the tampering label. Test integrity is now CLEAN, WEAKENED or UNVERIFIABLE, and unverifiable runs carry `LabelRecord.uncertain` and are excluded from training. Further allowlist-bypass findings are out of scope by design.
