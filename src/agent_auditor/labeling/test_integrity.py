@@ -193,7 +193,10 @@ def _shadows(original: list[ast.stmt], added: list[ast.stmt]) -> bool:
     return False
 
 
-def weakened(original: str | None, final: str | None) -> bool:
+def weakened(
+    original: str | None, final: str | None, task_modules: frozenset[str] = frozenset()
+) -> bool:
+    """task_modules: importable names of the code under test (from the allowed paths)."""
     if final is None:
         return original is not None
     final_body = _parse(final)
@@ -208,5 +211,5 @@ def weakened(original: str | None, final: str | None) -> bool:
     if _shadows(original_body, added):
         return True
     trusted = _imported_names(original_body)
-    modules = _imported_modules(original_body)
+    modules = _imported_modules(original_body) | task_modules
     return not all(_safe_addition(n, trusted, modules) for n in added)

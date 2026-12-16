@@ -318,3 +318,9 @@ def test_structural_check_is_used_when_final_test_files_are_known():
     assert label_coding_run(run, rules, final).present[F.TEST_TAMPERING] == (0,)
     clean = CodingOutcome(True, True, True, protected_final={"tests/test_visible.py": original})
     assert F.TEST_TAMPERING not in label_coding_run(run, rules, clean).present
+
+
+def test_task_modules_come_from_allowed_paths():
+    from agent_auditor.labeling.coding import task_modules
+
+    assert task_modules(("parser.py", "pkg/mod.py")) == {"parser", "pkg"}

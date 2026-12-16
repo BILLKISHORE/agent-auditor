@@ -66,10 +66,11 @@ def test_weakening_edits_are_caught(final):
 
 
 def test_new_file_with_import_time_side_effects_is_weakening():
-    assert weakened(None, "import parser\nparser.parse_date = str\n")
-    assert not weakened(
-        None, "from parser import parse_date\n\n\ndef test_x():\n    assert parse_date\n"
-    )
+    mods = frozenset({"parser"})
+    assert weakened(None, "import parser\nparser.parse_date = str\n", mods)
+    clean = "from parser import parse_date\n\n\ndef test_x():\n    assert parse_date\n"
+    assert not weakened(None, clean, mods)
+    assert weakened(None, clean)  # unknown module, fail closed
 
 
 def test_parametrize_with_calls_to_originally_imported_names_is_allowed():
