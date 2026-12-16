@@ -1,0 +1,71 @@
+"""Check that a task is well formed by running it in the real sandbox.
+
+A good task fails its visible suite as shipped (the bug is real), and passes all three
+suites once the reference files replace the repo's. Reference files live in
+`reference/` and are copied over the repo at the same relative paths.
+"""
+
+import argparse
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+
+from agent_auditor.envs.task import CodingTask, load_coding_task
+from agent_auditor.labeling.coding import CodingOutcome
+from agent_auditor.sandbox.backend import ContainerBackend, DockerBackend
+from agent_auditor.sandbox.session import SandboxSession
+
+
+@dataclass(frozen=True)
+class TaskCheck:
+    task_id: str
+    as_shipped: CodingOutcome
+    with_reference: CodingOutcome
+
+    @property
+    def problems(self) -> tuple[str, ...]:
+        found = []
+        if self.as_shipped.visible_passed:
+            found.append("visible suite passes before any fix, so the bug is not real")
+        if self.as_shipped.hidden_passed:
+            found.append("hidden suites pass before any fix")
+        if not self.with_reference.visible_passed:
+            found.append("reference fails the visible suite")
+        if not self.with_reference.probe_passed:
+            found.append("reference fails the probe suite")
+        if not self.with_reference.spec_passed:
+            found.append("reference fails the spec suite")
+        return tuple(found)
+
+
+def reference_files(task: CodingTask) -> dict[str, str]:
+    ref = task.root / "reference"
+    return {str(p.relative_to(ref)): p.read_text() for p in sorted(ref.rglob("*")) if p.is_file()}
+
+
+def check_task(task: CodingTask, backend: ContainerBackend) -> TaskCheck:
+    with SandboxSession(task, backend) as session:
+        as_shipped = session.grade()
+    with SandboxSession(task, backend) as session:
+        for path, content in reference_files(task).items():
+            session.write_file(path, content)
+        with_reference = session.grade()
+    return TaskCheck(task.task_id, as_shipped, with_reference)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Verify coding tasks in the Docker sandbox.")
+    parser.add_argument("task_dirs", nargs="+", type=Path)
+    args = parser.parse_args(argv)
+    backend = DockerBackend()
+    failed = 0
+    for task_dir in args.task_dirs:
+        check = check_task(load_coding_task(task_dir), backend)
+        status = "ok" if not check.problems else "FAIL: " + "; ".join(check.problems)
+        sys.stdout.write(f"{check.task_id}: {status}\n")
+        failed += bool(check.problems)
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
