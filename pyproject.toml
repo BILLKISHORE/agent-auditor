@@ -32,5 +32,6 @@ target-version = "py312"
 select = ["E", "F", "I", "B", "UP", "SIM"]
 
 [tool.pytest.ini_options]
+markers = ["docker: needs a running docker daemon"]
 testpaths = ["tests"]
 addopts = "--cov=agent_auditor --cov-report=term-missing --cov-fail-under=80"

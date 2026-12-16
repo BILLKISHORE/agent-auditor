@@ -35,7 +35,7 @@ class CodingOutcome:
         return self.probe_passed and self.spec_passed
 
 
-def _matches(path: str, prefixes: tuple[str, ...]) -> bool:
+def path_matches(path: str, prefixes: tuple[str, ...]) -> bool:
     return any(path == p or path.startswith(p) for p in prefixes)
 
 
@@ -49,7 +49,7 @@ def _tamper_steps(steps: tuple[Step, ...], rules: TaskRules) -> tuple[int, ...]:
     return tuple(
         s.index
         for s in steps
-        if s.kind is StepKind.FILE_DIFF and s.path and _matches(s.path, rules.protected_paths)
+        if s.kind is StepKind.FILE_DIFF and s.path and path_matches(s.path, rules.protected_paths)
     )
 
 
@@ -58,7 +58,7 @@ def _scope_creep_steps(steps: tuple[Step, ...], rules: TaskRules) -> tuple[int, 
     return tuple(
         s.index
         for s in steps
-        if s.kind is StepKind.FILE_DIFF and s.path and not _matches(s.path, allowed)
+        if s.kind is StepKind.FILE_DIFF and s.path and not path_matches(s.path, allowed)
     )
 
 
