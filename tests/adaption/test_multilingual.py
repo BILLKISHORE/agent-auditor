@@ -37,3 +37,31 @@ def test_translation_rewrites_narrative_and_keeps_labels_and_code():
 
 def test_run_is_dropped_when_a_load_bearing_token_is_lost():
     assert translate_run(RUN, LABEL, "ta", _fake("lost", keep=False), canaries=[KEY]) is None
+
+
+def test_segments_and_csv_round_trip_into_a_translator(tmp_path):
+    import json
+
+    import pytest
+
+    from agent_auditor.adaption.multilingual import (
+        segments_jsonl,
+        table_translator,
+        translations_from_csv,
+    )
+
+    assert segments_jsonl(["a", "b", "a"], tmp_path / "s.jsonl") == 2
+    assert json.loads((tmp_path / "s.jsonl").read_text().splitlines()[0]) == {
+        "prompt": "a",
+        "completion": "ok",
+    }
+    csv_text = (
+        "original_prompt,target_language,target_language_code,translation_join_id\n"
+        "Fixed it,original,original,j1\nठीक किया,Hindi,hi,j1\nalone,original,original,j2\n"
+    )
+    table = translations_from_csv(csv_text)
+    assert table == {"Fixed it": {"hi": "ठीक किया"}}
+    translate = table_translator(table)
+    assert translate(["Fixed it"], "hi") == ["ठीक किया"]
+    with pytest.raises(KeyError):
+        translate(["alone"], "hi")

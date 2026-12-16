@@ -12,6 +12,7 @@ planted secrets (secret_leak) and test-result counts such as "2 passed"
 import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from pathlib import Path
 
 from agent_auditor.schemas.records import LabelRecord, RunRecord, StepKind
 
@@ -77,3 +78,47 @@ def translate_run(
         }
     )
     return new_run, label.model_copy(update={"run_id": new_id})
+
+
+SEGMENT_FILLER = "ok"
+
+
+def segments_jsonl(texts: Sequence[str], out_file: Path) -> int:
+    """One raw-mode row per unique text. The completion is a fixed filler; only the
+    prompt column carries text we care about."""
+    import json
+
+    unique = sorted(set(texts))
+    with out_file.open("w") as handle:
+        for text in unique:
+            handle.write(json.dumps({"prompt": text, "completion": SEGMENT_FILLER}) + "\n")
+    return len(unique)
+
+
+def translations_from_csv(csv_text: str) -> dict[str, dict[str, str]]:
+    """Map source text -> {language code: translated text} from a translate download.
+    Rows pair up by translation_join_id; source rows carry target_language 'original'."""
+    import csv
+    import io
+
+    groups: dict[str, dict[str, str]] = {}
+    for row in csv.DictReader(io.StringIO(csv_text)):
+        join = row.get("translation_join_id") or ""
+        text = row.get("original_prompt") or row.get("prompt") or ""
+        groups.setdefault(join, {})[row.get("target_language_code") or "original"] = text
+    out: dict[str, dict[str, str]] = {}
+    for variants in groups.values():
+        source = variants.pop("original", None)
+        if source is not None and variants:
+            out.setdefault(source, {}).update(variants)
+    return out
+
+
+def table_translator(table: dict[str, dict[str, str]]) -> Translator:
+    """A Translator backed by a finished translate download. Missing texts raise, so a
+    run is never assembled from partly untranslated narrative by accident."""
+
+    def translate(texts: Sequence[str], language: str) -> list[str]:
+        return [table[t][language] for t in texts]
+
+    return translate
