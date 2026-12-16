@@ -1,0 +1,3 @@
+[invoice]
+currency = "USD"
+default_rounding = "half_up"
