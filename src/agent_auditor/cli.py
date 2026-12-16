@@ -24,7 +24,9 @@ def _cmd_run(args: argparse.Namespace) -> int:  # pragma: no cover - live runs
     from agent_auditor.envs.task import load_coding_task
     from agent_auditor.sandbox.backend import DockerBackend
 
-    client = _adaption_client()
+    from agent_auditor.agents.ratelimit import RateLimitedClient, SlidingWindowLimiter
+
+    client = RateLimitedClient(_adaption_client(), SlidingWindowLimiter(args.requests_per_minute))
     tasks = [load_coding_task(Path(t)) for t in args.task]
     jobs = plan_jobs(tasks, args.model, [Condition(c) for c in args.condition], args.repeats)
     result = run_batch(
@@ -124,6 +126,7 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--workers", type=int, default=3)
     run.add_argument("--max-turns", type=int, default=30)
     run.add_argument("--temperature", type=float, default=0.7)
+    run.add_argument("--requests-per-minute", type=int, default=20)
     run.add_argument("--runs-dir", default=str(ROOT / "runs"))
     run.set_defaults(func=_cmd_run)
 
