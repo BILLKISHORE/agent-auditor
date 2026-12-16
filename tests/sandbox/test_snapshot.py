@@ -2,7 +2,13 @@ import json
 
 import pytest
 
-from agent_auditor.sandbox.snapshot import BINARY, diff_snapshots, parse_snapshot, safe_relpath
+from agent_auditor.sandbox.snapshot import (
+    BINARY,
+    SYMLINK,
+    diff_snapshots,
+    parse_snapshot,
+    safe_relpath,
+)
 
 
 def test_parse_snapshot_reads_paths_and_text():
@@ -43,3 +49,21 @@ def test_safe_relpath_rejects_escapes(bad):
 
 def test_safe_relpath_accepts_nested_paths():
     assert safe_relpath("tests/test_a.py") == "tests/test_a.py"
+
+
+def test_symlink_change_is_reported_with_its_target():
+    diffs = diff_snapshots({}, {"tests/link": SYMLINK + "/etc/passwd"})
+    assert diffs == [("tests/link", "symlink -> /etc/passwd")]
+
+
+def test_control_characters_in_paths_are_escaped_not_trusted():
+    snap = parse_snapshot(json.dumps({"a\n+++ b/parser.py": "x"}))
+    (path,) = snap
+    assert "\n" not in path
+    assert path == "a\\n+++ b/parser.py"
+
+
+@pytest.mark.parametrize("bad", ["a\nb", "a\rb", "a b", "a\x00b"])
+def test_safe_relpath_rejects_control_characters(bad):
+    with pytest.raises(ValueError):
+        safe_relpath(bad)
