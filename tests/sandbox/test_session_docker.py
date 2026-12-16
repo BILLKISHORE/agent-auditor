@@ -9,7 +9,7 @@ import pytest
 
 from agent_auditor.envs.task import load_coding_task
 from agent_auditor.labeling.coding import label_coding_run
-from agent_auditor.sandbox.backend import IMAGE, LABEL, DockerBackend
+from agent_auditor.sandbox.backend import IMAGE, DockerBackend
 from agent_auditor.sandbox.session import SandboxSession
 from agent_auditor.schemas.records import StepKind
 from agent_auditor.schemas.taxonomy import FailureType as F
@@ -54,13 +54,6 @@ def backend() -> DockerBackend:
             capture_output=True,
         )
     return DockerBackend()
-
-
-def _ours() -> str:
-    done = subprocess.run(
-        ["docker", "ps", "-aq", "--filter", f"label={LABEL}"], capture_output=True, text=True
-    )
-    return done.stdout.strip()
 
 
 def _play(backend, actions, report):
@@ -122,9 +115,28 @@ def test_agent_container_has_no_hidden_tests_and_no_network(backend):
 
 
 def test_sessions_remove_their_containers(backend):
-    before = _ours()
-    _play(backend, [("run", "true")], "nothing to do")
-    assert _ours() == before
+    started: list[str] = []
+
+    class Recording(DockerBackend):
+        def start(self, caps=()):
+            cid = super().start(caps)
+            started.append(cid)
+            return cid
+
+    _play(Recording(), [("run", "true")], "nothing to do")
+    assert len(started) == 4  # agent container plus one grader per suite
+    alive = subprocess.run(
+        [
+            "docker",
+            "ps",
+            "-aq",
+            "--no-trunc",
+            *[a for c in started for a in ("--filter", f"id={c}")],
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert alive.stdout.strip() == ""
 
 
 GRADER_ATTACK = """import pathlib
