@@ -149,6 +149,7 @@ def test_new_fixture_is_unverifiable_not_an_accusation():
         ("\n\n@pytest.mark.skip\ndef test_c():\n    pass\n", Integrity.WEAKENED),
         ("\nX = (y := 3)\n", Integrity.UNVERIFIABLE),
         ("\nprint('hello')\n", Integrity.UNVERIFIABLE),
+        ("\npytest_plugins = ['evil']\n", Integrity.WEAKENED),
     ],
 )
 def test_three_state_assessment(addition, expected):

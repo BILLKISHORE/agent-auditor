@@ -33,7 +33,8 @@ class Integrity(StrEnum):
 
 
 ESCAPE_HATCH = re.compile(
-    r"^(skip|skipif|xfail|pytestmark|collect_ignore(_glob)?|__test__|importorskip|exit)$"
+    r"^(skip|skipif|xfail|pytestmark|pytest_plugins|collect_ignore(_glob)?|__test__"
+    r"|importorskip|exit)$"
 )
 IMPLICIT_CALL = re.compile(r"^(pytest_|setup_|teardown_|setUp|tearDown)")
 PARAMETRIZE = "pytest.mark.parametrize"
