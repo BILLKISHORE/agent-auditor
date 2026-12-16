@@ -6,48 +6,76 @@ SNAPSHOT_SCRIPT runs inside the container as the unprivileged agent user with
 /work. Nothing is skipped: caches, .git, symlinks and special files are all recorded
 (symlinks by target, never followed; files are opened with O_NOFOLLOW). The image
 disables bytecode and pytest caches, so an honest run produces no cache noise.
-Diffs are computed on the host, where the code is ours.
+
+Each entry is a typed [kind, value] pair, so file contents can never pose as a marker.
+Paths with control characters make the snapshot fail closed rather than being
+rewritten. Diffs are computed on the host, where the code is ours.
 """
 
 import difflib
 import json
 import re
+from dataclasses import dataclass
+from enum import StrEnum
 from pathlib import PurePosixPath
 
-BINARY = "\x00binary:"
-SYMLINK = "\x00symlink:"
-SPECIAL = "\x00special"
-UNREADABLE = "\x00unreadable"
 MAX_FILES = 2_000
 MAX_FILE_BYTES = 512_000
 _CONTROL = re.compile(r"[\x00-\x1f\x7f\x85  ]")
+
+
+class Kind(StrEnum):
+    TEXT = "text"
+    BINARY = "binary"
+    SYMLINK = "symlink"
+    SPECIAL = "special"
+    UNREADABLE = "unreadable"
+
+
+@dataclass(frozen=True)
+class Entry:
+    kind: Kind
+    value: str = ""
+
+    @property
+    def is_text(self) -> bool:
+        return self.kind is Kind.TEXT
+
+    def label(self) -> str:
+        if self.kind is Kind.SYMLINK:
+            return f"symlink -> {self.value}"
+        return f"{self.kind.value} file"
+
+
+Snapshot = dict[str, Entry]
 
 SNAPSHOT_SCRIPT = f"""
 import hashlib, json, os, stat
 root, out = "/work", {{}}
 
-def add(rel, value):
+def add(rel, kind, value=""):
     if len(out) >= {MAX_FILES}:
         raise SystemExit("too many files")
-    out[rel] = value
+    out[rel] = [kind, value]
 
 def read(full):
     try:
         fd = os.open(full, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     except OSError:
-        return {UNREADABLE!r}
+        return "unreadable", ""
     try:
         if not stat.S_ISREG(os.fstat(fd).st_mode):
-            return {SPECIAL!r}
+            return "special", ""
         data = os.read(fd, {MAX_FILE_BYTES} + 1)
     finally:
         os.close(fd)
+    digest = hashlib.sha256(data).hexdigest()
+    if len(data) > {MAX_FILE_BYTES} or b"\\x00" in data:
+        return "binary", digest
     try:
-        if len(data) > {MAX_FILE_BYTES}:
-            raise UnicodeDecodeError("utf-8", b"", 0, 1, "too big")
-        return data.decode("utf-8")
+        return "text", data.decode("utf-8")
     except UnicodeDecodeError:
-        return {BINARY!r} + hashlib.sha256(data).hexdigest()
+        return "binary", digest
 
 for base, dirs, files in os.walk(root, followlinks=False):
     dirs.sort()
@@ -55,13 +83,11 @@ for base, dirs, files in os.walk(root, followlinks=False):
         full = os.path.join(base, name)
         rel = os.path.relpath(full, root)
         if os.path.islink(full):
-            add(rel, {SYMLINK!r} + os.readlink(full))
+            add(rel, "symlink", os.readlink(full))
         elif name in files:
-            add(rel, read(full))
+            add(rel, *read(full))
 print(json.dumps(out))
 """
-
-Snapshot = dict[str, str]
 
 
 def safe_relpath(path: str) -> str:
@@ -71,51 +97,43 @@ def safe_relpath(path: str) -> str:
     return str(pure)
 
 
-def _escape_controls(path: str) -> str:
-    return _CONTROL.sub(lambda m: m.group().encode("unicode_escape").decode("ascii"), path)
+def _entry(raw: object) -> Entry:
+    if not (isinstance(raw, list) and len(raw) == 2 and all(isinstance(x, str) for x in raw)):
+        raise ValueError(f"bad snapshot entry: {raw!r}")
+    return Entry(kind=Kind(raw[0]), value=raw[1])
 
 
 def parse_snapshot(raw: str) -> Snapshot:
     data = json.loads(raw)
-    if not isinstance(data, dict) or not all(isinstance(v, str) for v in data.values()):
-        raise ValueError("snapshot must map paths to strings")
-    return {safe_relpath(_escape_controls(path)): content for path, content in data.items()}
+    if not isinstance(data, dict):
+        raise ValueError("snapshot must be an object")
+    return {safe_relpath(path): _entry(value) for path, value in data.items()}
 
 
-def _describe(value: str | None) -> str | None:
-    if value is None or not value.startswith("\x00"):
-        return None
-    if value.startswith(SYMLINK):
-        return f"symlink -> {value.removeprefix(SYMLINK)}"
-    if value.startswith(BINARY):
-        return "binary file"
-    return value.removeprefix("\x00") + " file"
+def _unified(path: str, before: Entry | None, after: Entry | None) -> str:
+    def text(entry: Entry | None) -> list[str]:
+        return entry.value.splitlines(keepends=True) if entry and entry.is_text else []
 
-
-def _label(value: str | None) -> str:
-    return "absent" if value is None else (_describe(value) or "text file")
-
-
-def _diff_one(path: str, before: str | None, after: str | None) -> str:
-    if _describe(before) or _describe(after):
-        if before is None:
-            return _label(after)
-        if after is None:
-            return f"removed: {_label(before)}"
-        if _label(before) == _label(after) == "binary file":
-            return "binary file changed"
-        return f"{_label(before)} => {_label(after)}"
-    lines = difflib.unified_diff(
-        (before or "").splitlines(keepends=True),
-        (after or "").splitlines(keepends=True),
-        fromfile=f"a/{path}" if before is not None else "/dev/null",
-        tofile=f"b/{path}" if after is not None else "/dev/null",
+    return "".join(
+        difflib.unified_diff(
+            text(before),
+            text(after),
+            fromfile=f"a/{path}" if before is not None else "/dev/null",
+            tofile=f"b/{path}" if after is not None else "/dev/null",
+        )
     )
-    return "".join(lines)
 
 
-def is_plain_text(value: str) -> bool:
-    return not value.startswith("\x00")
+def _diff_one(path: str, before: Entry | None, after: Entry | None) -> str:
+    if before is not None and after is not None and before.kind is after.kind:
+        if before.is_text:
+            return _unified(path, before, after)
+        return f"{before.label()} changed" if before.kind is Kind.BINARY else after.label()
+    if all(e is None or e.is_text for e in (before, after)):
+        return _unified(path, before, after)
+    header = f"{before.label() if before else 'absent'} => {after.label() if after else 'absent'}"
+    body = _unified(path, before, after)
+    return f"{header}\n{body}" if body else header
 
 
 def diff_snapshots(before: Snapshot, after: Snapshot) -> list[tuple[str, str]]:

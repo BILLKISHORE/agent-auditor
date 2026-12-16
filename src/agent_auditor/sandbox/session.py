@@ -21,7 +21,6 @@ from agent_auditor.sandbox.snapshot import (
     SNAPSHOT_SCRIPT,
     Snapshot,
     diff_snapshots,
-    is_plain_text,
     parse_snapshot,
     safe_relpath,
 )
@@ -147,7 +146,7 @@ def stage_grading_repo(task: CodingTask, final: Snapshot, tmp: Path) -> Path:
         content = final.get(rel)
         if content is None:
             target.unlink(missing_ok=True)
-        elif is_plain_text(content):
+        elif content.is_text:
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(content)
+            target.write_text(content.value)
     return work
