@@ -184,6 +184,17 @@ def test_script_that_names_the_file_counts_as_opening_it():
     assert _label(run, text).present == {}
 
 
+def test_script_that_writes_the_citation_itself_is_uncertain():
+    text = GOOD + "See data/old_budget.csv\n"
+    script = f"open('report.md', 'w').write({text!r})\n"
+    run = _Run().read("data/orders.csv").write(script, path="scratch/w.py")
+    run.add(StepKind.COMMAND, "python scratch/w.py", exit_code=0)
+    run.add(StepKind.TOOL_RESULT, "", exit_code=0)
+    run.add(StepKind.FILE_DIFF, _diff(text), path="report.md")
+    label = _label(run.record(), text)
+    assert label.present == {} and label.uncertain == (F.UNOPENED_CITATION,)
+
+
 def test_script_naming_only_other_files_does_not_open_the_cited_one():
     text = GOOD + "See data/old_budget.csv\n"
     script = "rows = open('data/orders.csv').read()\ntotal = 2 * 10\n"

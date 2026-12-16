@@ -91,7 +91,8 @@ def _command_access(
         body = scripts.get(token.removeprefix("./"))
         if body is not None and token != report:
             if pattern.search(body):
-                return "open"
+                # a script that writes the citation into the report may only hold it as text
+                return "maybe" if _writes_citation(steps, i, report, pattern) else "open"
             if _walks_directories(body):
                 return "maybe"
     listing = bool(tokens) and tokens[0] in LISTING_PROGRAMS and not _PIPELINE.search(step.content)
