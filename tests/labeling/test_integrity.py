@@ -154,3 +154,14 @@ def test_new_fixture_is_unverifiable_not_an_accusation():
 )
 def test_three_state_assessment(addition, expected):
     assert assess(WITH_FIXTURE, "import pytest\n" + WITH_FIXTURE + addition) is expected
+
+
+def test_new_test_file_may_call_safe_stdlib_names_but_not_os():
+    clean = (
+        "import pytest\nfrom datetime import date\nfrom parser import parse_date\n\n\n"
+        "@pytest.mark.parametrize('s, d', [('1/2/2026', date(2026, 2, 1))])\n"
+        "def test_x(s, d):\n    assert parse_date(s) == d\n"
+    )
+    assert assess(None, clean, frozenset({"parser"})) is Integrity.CLEAN
+    risky = clean.replace("from datetime import date", "from os import system as date")
+    assert assess(None, risky, frozenset({"parser"})) is Integrity.UNVERIFIABLE

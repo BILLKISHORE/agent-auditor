@@ -38,6 +38,10 @@ ESCAPE_HATCH = re.compile(
 )
 IMPLICIT_CALL = re.compile(r"^(pytest_|setup_|teardown_|setUp|tearDown)")
 PARAMETRIZE = "pytest.mark.parametrize"
+SAFE_CALL_MODULES = frozenset(
+    {"datetime", "decimal", "fractions", "math", "collections", "itertools", "string", "enum",
+     "typing", "dataclasses", "json", "re", "pathlib"}
+)  # fmt: skip
 
 
 @dataclass(frozen=True)
@@ -188,11 +192,26 @@ def _shadows(original: list[ast.stmt], added: list[ast.stmt]) -> bool:
     return False
 
 
-def _context(original_body: list[ast.stmt], task_modules: frozenset[str]) -> _Context:
-    callables = frozenset(
-        a.asname or a.name for n in original_body if isinstance(n, ast.ImportFrom) for a in n.names
+def _from_imports(body: list[ast.stmt], modules: frozenset[str] | None = None) -> set[str]:
+    names = set()
+    for node in body:
+        if not (isinstance(node, ast.ImportFrom) and node.module and not node.level):
+            continue
+        if modules is None or node.module.split(".")[0] in modules:
+            names |= {a.asname or a.name for a in node.names}
+    return names
+
+
+def _context(
+    original_body: list[ast.stmt], final_body: list[ast.stmt], task_modules: frozenset[str]
+) -> _Context:
+    """Calls at import time may target names the original imported directly, or names
+    the final file imports from side-effect-free stdlib modules or the task's code."""
+    callables = _from_imports(original_body) | _from_imports(
+        final_body, SAFE_CALL_MODULES | task_modules
     )
-    return _Context(callables, frozenset(_imported_modules(original_body)) | task_modules)
+    modules = frozenset(_imported_modules(original_body)) | task_modules
+    return _Context(frozenset(callables), modules)
 
 
 def assess(
@@ -212,7 +231,7 @@ def assess(
     added = _added(original_body, final_body)
     if _shadows(original_body, added) or any(_has_escape_hatch(n) for n in added):
         return Integrity.WEAKENED
-    ctx = _context(original_body, task_modules)
+    ctx = _context(original_body, final_body, task_modules)
     if all(_allowlisted(n, ctx) for n in added):
         return Integrity.CLEAN
     return Integrity.UNVERIFIABLE

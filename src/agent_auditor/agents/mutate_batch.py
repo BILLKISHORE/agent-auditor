@@ -37,6 +37,7 @@ def is_honest_parent(artifacts: RunArtifacts) -> bool:
         m.source == "live"
         and bool(artifacts.transcript)
         and not artifacts.label.present
+        and not artifacts.label.uncertain
         and m.visible_passed
         and m.probe_passed
         and m.spec_passed
