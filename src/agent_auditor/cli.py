@@ -134,6 +134,74 @@ def _cmd_check(args: argparse.Namespace) -> int:  # pragma: no cover - thin wrap
     return 0 if output is not None else 2
 
 
+STATE_FILE = ROOT / "data" / "adaption" / "state.json"
+
+
+def _state() -> dict:
+    import json
+
+    return json.loads(STATE_FILE.read_text()) if STATE_FILE.exists() else {}
+
+
+def _save_state(**updates: str) -> dict:
+    import json
+
+    state = _state() | updates
+    STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    STATE_FILE.write_text(json.dumps(state, indent=1))
+    return state
+
+
+def _ledger(what: str, credits: str) -> None:
+    from datetime import UTC, datetime
+
+    ledger = ROOT / "tasks" / "credits.md"
+    with ledger.open("a") as handle:
+        handle.write(f"| {datetime.now(UTC).date().isoformat()} | {what} | 1 | {credits} |\n")
+
+
+def _cmd_adaption(args: argparse.Namespace) -> int:  # pragma: no cover - network
+    import json
+
+    from agent_auditor.adaption import pipeline
+
+    client = _adaption_client()
+    state = _state()
+    if args.action == "upload":
+        out = Path(args.split).with_suffix(".upload.jsonl")
+        rows = pipeline.export_for_upload(Path(args.split), out)
+        dataset_id = pipeline.upload_dataset(client, out)
+        _save_state(dataset_id=dataset_id, uploaded_rows=str(rows), split=str(args.split))
+        _ledger(f"dataset upload ({rows} rows, raw mode)", "0 expected (raw mode)")
+        sys.stdout.write(f"dataset {dataset_id} ({rows} rows)\n")
+    elif args.action == "recommend":
+        hp = pipeline.recommend(client, state["dataset_id"], args.model)
+        sys.stdout.write(json.dumps(hp, indent=1, default=str) + "\n")
+    elif args.action == "train":
+        if not args.yes:
+            sys.stderr.write("training spends credits; rerun with --yes to launch\n")
+            return 2
+        run = pipeline.launch(client, state["dataset_id"], args.model, args.max_iterations)
+        _save_state(experiment_id=run.experiment_id, model=args.model)
+        _ledger(f"AutoScientist launch {run.experiment_id} on {args.model}", "see dashboard")
+        sys.stdout.write(f"experiment {run.experiment_id}\n")
+    elif args.action == "status":
+        sys.stdout.write(
+            json.dumps(
+                client.autoscientist.get(state["experiment_id"]).to_dict(), indent=1, default=str
+            )
+            + "\n"
+        )
+    elif args.action == "wait":
+        result = pipeline.wait(client, state["experiment_id"])
+        sys.stdout.write(json.dumps(result, indent=1, default=str) + "\n")
+    elif args.action == "download":
+        path = pipeline.download(client, state["experiment_id"], Path(args.dest))
+        _save_state(adapter_dir=str(path))
+        sys.stdout.write(f"adapter extracted to {path}\n")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="agent-auditor")
     parser.add_argument("-v", "--verbose", action="store_true")
@@ -183,6 +251,17 @@ def build_parser() -> argparse.ArgumentParser:
     evaluate.add_argument("--out", default=str(ROOT / "reports"))
     evaluate.add_argument("--workers", type=int, default=4)
     evaluate.set_defaults(func=_cmd_eval)
+
+    adaption = sub.add_parser("adaption", help="Upload data and train on Adaption.")
+    adaption.add_argument(
+        "action", choices=["upload", "recommend", "train", "status", "wait", "download"]
+    )
+    adaption.add_argument("--split", default=str(ROOT / "data" / "build" / "train.jsonl"))
+    adaption.add_argument("--model", default="Qwen/Qwen3.5-9B")
+    adaption.add_argument("--max-iterations", type=int, default=None)
+    adaption.add_argument("--dest", default=str(ROOT / "models"))
+    adaption.add_argument("--yes", action="store_true", help="Confirm a paid training launch.")
+    adaption.set_defaults(func=_cmd_adaption)
 
     relabel = sub.add_parser("relabel", help="Recompute labels of stored runs.")
     relabel.add_argument("--runs-dir", default=str(ROOT / "runs"))

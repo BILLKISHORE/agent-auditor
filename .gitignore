@@ -20,3 +20,7 @@ data/raw/
 .claude/worktrees/
 data/build/
 reports/preds/
+logs/
+runs_archive/
+models/
+data/adaption/
