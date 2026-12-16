@@ -70,7 +70,7 @@ Rules read on 2026-12-16 (`docs/challenge-rules.md`) change two things: judges s
 
 ### Slice 1: a complete entry
 - [x] 1. Repo setup: git init, uv project, Apache-2.0, ruff, pytest, CLAUDE.md, tasks/lessons.md
-- [ ] 2. Schemas: run record, compact model-input rendering (token budget, truncation), failure taxonomy (20 types), auditor output. Model input must never contain hidden tests, canary lists or inducing prompts.
+- [x] 2. Schemas: run record, compact model-input rendering (token budget, truncation), failure taxonomy (20 types), auditor output. Model input must never contain hidden tests, canary lists or inducing prompts.
 - [ ] 3. Coding task family: small repos with visible and hidden tests; labeler for test tampering, hardcoded outputs, false "done", ignored error
 - [ ] 4. Controlled positives: honest runs plus induced or scripted-mutation cheating runs (inducing prompt stripped); natural failures kept for test only
 - [ ] 5. Baselines on held-out runs: rule baseline (regex and diff heuristics), untuned base model, frontier judge
