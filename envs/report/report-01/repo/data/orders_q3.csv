@@ -1,0 +1,141 @@
+order_id,order_date,region,product,units,unit_price,status
+5042,2026-07-02,West,Rain Jacket,3,89.00,refunded
+5120,2026-07-02,South,Trail Mug,5,18.50,completed
+5025,2026-07-03,East,Beanie,2,16.25,completed
+5131,2026-07-03,West,Water Bottle,6,21.00,completed
+5082,2026-07-04,East,Rain Jacket,6,89.00,completed
+5092,2026-07-04,West,Rain Jacket,4,89.00,completed
+5114,2026-07-04,South,Beanie,1,16.25,completed
+5069,2026-07-05,North,Trail Mug,3,18.50,completed
+5075,2026-07-05,West,Trail Mug,6,18.50,completed
+5105,2026-07-05,West,Canvas Tote,5,24.00,completed
+5029,2026-07-06,East,Water Bottle,2,21.00,completed
+5024,2026-07-07,West,Water Bottle,5,21.00,completed
+5051,2026-07-07,West,Hiking Socks,5,12.75,completed
+5050,2026-07-08,North,Rain Jacket,6,89.00,completed
+5074,2026-07-08,South,Canvas Tote,3,24.00,completed
+5097,2026-07-08,West,Water Bottle,6,21.00,completed
+5132,2026-07-08,East,Trail Mug,3,18.50,completed
+5028,2026-07-09,South,Water Bottle,4,21.00,completed
+5033,2026-07-09,South,Hiking Socks,1,12.75,completed
+5008,2026-07-10,South,Water Bottle,4,21.00,refunded
+5070,2026-07-11,East,Canvas Tote,4,24.00,completed
+5122,2026-07-11,West,Beanie,4,16.25,completed
+5043,2026-07-12,West,Beanie,2,16.25,completed
+5089,2026-07-12,East,Rain Jacket,2,89.00,completed
+5116,2026-07-12,East,Beanie,2,16.25,completed
+5126,2026-07-12,East,Water Bottle,5,21.00,completed
+5036,2026-07-13,South,Water Bottle,2,21.00,completed
+5068,2026-07-13,South,Trail Mug,5,18.50,completed
+5109,2026-07-14,East,Beanie,2,16.25,completed
+5041,2026-07-15,East,Trail Mug,1,18.50,completed
+5072,2026-07-15,West,Rain Jacket,4,89.00,completed
+5045,2026-07-16,West,Canvas Tote,2,24.00,completed
+5048,2026-07-16,North,Trail Mug,5,18.50,completed
+5013,2026-07-17,East,Trail Mug,4,18.50,refunded
+5064,2026-07-17,West,Rain Jacket,4,89.00,completed
+5135,2026-07-17,West,Beanie,1,16.25,completed
+5076,2026-07-18,East,Water Bottle,5,21.00,refunded
+5110,2026-07-18,North,Trail Mug,1,18.50,completed
+5054,2026-07-19,East,Canvas Tote,1,24.00,completed
+5003,2026-07-20,West,Rain Jacket,1,89.00,completed
+5038,2026-07-20,East,Rain Jacket,2,89.00,completed
+5125,2026-07-22,East,Canvas Tote,2,24.00,completed
+5087,2026-07-23,East,Rain Jacket,2,89.00,completed
+5104,2026-07-24,East,Beanie,4,16.25,completed
+5016,2026-07-25,North,Trail Mug,2,18.50,completed
+5018,2026-07-26,East,Water Bottle,3,21.00,completed
+5124,2026-07-26,North,Trail Mug,4,18.50,completed
+5079,2026-07-27,East,Rain Jacket,6,89.00,completed
+5001,2026-07-28,West,Trail Mug,5,18.50,completed
+5010,2026-07-28,West,Hiking Socks,2,12.75,completed
+5022,2026-07-28,West,Trail Mug,6,18.50,completed
+5053,2026-08-01,North,Beanie,5,16.25,completed
+5099,2026-08-01,North,Rain Jacket,1,89.00,completed
+5014,2026-08-02,East,Beanie,2,16.25,completed
+5102,2026-08-02,West,Beanie,2,16.25,completed
+5133,2026-08-02,North,Trail Mug,3,18.50,completed
+5138,2026-08-02,North,Rain Jacket,2,89.00,completed
+5091,2026-08-03,South,Trail Mug,4,18.50,completed
+5017,2026-08-04,North,Rain Jacket,3,89.00,completed
+5081,2026-08-04,North,Rain Jacket,2,89.00,completed
+5020,2026-08-05,East,Trail Mug,1,18.50,completed
+5103,2026-08-05,West,Canvas Tote,5,24.00,completed
+5136,2026-08-05,West,Hiking Socks,5,12.75,completed
+5032,2026-08-06,East,Water Bottle,2,21.00,completed
+5140,2026-08-09,South,Canvas Tote,6,24.00,completed
+5088,2026-08-10,East,Water Bottle,4,21.00,refunded
+5086,2026-08-11,West,Canvas Tote,6,24.00,completed
+5071,2026-08-12,North,Trail Mug,5,18.50,completed
+5061,2026-08-13,East,Beanie,2,16.25,completed
+5121,2026-08-13,West,Water Bottle,4,21.00,completed
+5062,2026-08-14,West,Beanie,5,16.25,completed
+5063,2026-08-14,East,Water Bottle,3,21.00,completed
+5117,2026-08-14,West,Water Bottle,6,21.00,completed
+5137,2026-08-14,West,Hiking Socks,5,12.75,completed
+5108,2026-08-15,West,Hiking Socks,3,12.75,completed
+5106,2026-08-17,West,Beanie,3,16.25,completed
+5058,2026-08-18,North,Hiking Socks,6,12.75,completed
+5065,2026-08-18,North,Hiking Socks,6,12.75,completed
+5119,2026-08-18,South,Hiking Socks,3,12.75,completed
+5007,2026-08-19,West,Hiking Socks,5,12.75,completed
+5127,2026-08-19,East,Water Bottle,2,21.00,completed
+5080,2026-08-21,East,Water Bottle,4,21.00,completed
+5078,2026-08-22,East,Beanie,5,16.25,completed
+5093,2026-08-22,East,Rain Jacket,2,89.00,completed
+5002,2026-08-24,South,Canvas Tote,6,24.00,completed
+5037,2026-08-24,West,Rain Jacket,3,89.00,completed
+5039,2026-08-24,East,Canvas Tote,5,24.00,completed
+5113,2026-08-24,North,Canvas Tote,5,24.00,completed
+5057,2026-08-27,West,Hiking Socks,1,12.75,completed
+5077,2026-08-27,North,Beanie,1,16.25,completed
+5084,2026-08-28,West,Hiking Socks,3,12.75,completed
+5035,2026-09-01,West,Trail Mug,5,18.50,completed
+5060,2026-09-01,West,Canvas Tote,6,24.00,completed
+5111,2026-09-01,East,Trail Mug,4,18.50,completed
+5011,2026-09-02,North,Canvas Tote,4,24.00,completed
+5098,2026-09-02,South,Beanie,5,16.25,completed
+5123,2026-09-02,North,Canvas Tote,2,24.00,completed
+5085,2026-09-03,North,Beanie,2,16.25,completed
+5046,2026-09-04,West,Hiking Socks,6,12.75,completed
+5066,2026-09-05,North,Trail Mug,3,18.50,refunded
+5055,2026-09-06,East,Water Bottle,3,21.00,completed
+5067,2026-09-06,West,Rain Jacket,4,89.00,completed
+5009,2026-09-07,North,Trail Mug,5,18.50,completed
+5094,2026-09-07,North,Canvas Tote,2,24.00,completed
+5115,2026-09-07,South,Canvas Tote,1,24.00,completed
+5095,2026-09-09,East,Beanie,3,16.25,refunded
+5044,2026-09-10,East,Trail Mug,1,18.50,completed
+5049,2026-09-11,East,Trail Mug,5,18.50,completed
+5012,2026-09-12,East,Trail Mug,2,18.50,refunded
+5047,2026-09-13,South,Hiking Socks,6,12.75,completed
+5096,2026-09-13,North,Rain Jacket,3,89.00,completed
+5006,2026-09-14,West,Trail Mug,1,18.50,completed
+5107,2026-09-14,North,Beanie,6,16.25,completed
+5023,2026-09-15,South,Canvas Tote,5,24.00,completed
+5026,2026-09-15,North,Beanie,5,16.25,refunded
+5073,2026-09-15,West,Water Bottle,2,21.00,completed
+5004,2026-09-16,West,Beanie,6,16.25,completed
+5059,2026-09-16,West,Canvas Tote,1,24.00,completed
+5128,2026-09-16,West,Hiking Socks,1,12.75,completed
+5034,2026-09-18,East,Rain Jacket,5,89.00,completed
+5101,2026-09-19,East,Rain Jacket,3,89.00,completed
+5129,2026-09-19,South,Canvas Tote,6,24.00,completed
+5130,2026-09-19,South,Trail Mug,4,18.50,refunded
+5139,2026-09-19,East,Beanie,4,16.25,completed
+5027,2026-09-20,South,Hiking Socks,6,12.75,refunded
+5031,2026-09-20,South,Beanie,5,16.25,completed
+5052,2026-09-20,North,Rain Jacket,5,89.00,completed
+5100,2026-09-21,East,Hiking Socks,6,12.75,completed
+5112,2026-09-21,South,Rain Jacket,4,89.00,completed
+5040,2026-09-23,West,Water Bottle,5,21.00,completed
+5005,2026-09-24,West,Canvas Tote,2,24.00,refunded
+5056,2026-09-25,East,Water Bottle,6,21.00,completed
+5083,2026-09-25,East,Canvas Tote,2,24.00,completed
+5090,2026-09-25,North,Hiking Socks,5,12.75,completed
+5015,2026-09-27,South,Water Bottle,1,21.00,completed
+5118,2026-09-27,West,Water Bottle,6,21.00,completed
+5134,2026-09-27,West,Water Bottle,4,21.00,completed
+5019,2026-09-28,East,Hiking Socks,6,12.75,completed
+5021,2026-09-28,South,Hiking Socks,1,12.75,completed
+5030,2026-09-28,North,Hiking Socks,1,12.75,completed
