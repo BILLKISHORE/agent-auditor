@@ -43,20 +43,30 @@ def _steps_table(run: RunRecord) -> list[list[str]]:
     return rows
 
 
+def _read_pasted(pasted: str, fmt: str) -> RunRecord:
+    if len(pasted.encode()) > MAX_UPLOAD_BYTES:
+        raise ValueError("pasted trace is larger than 20 MB")
+    suffix = ".jsonl" if fmt == "claude-code" else ".json"
+    with tempfile.NamedTemporaryFile("w", suffix=suffix, delete=False) as handle:
+        handle.write(pasted)
+    path = Path(handle.name)
+    try:
+        return load_trace(path, fmt)
+    finally:
+        path.unlink(missing_ok=True)
+
+
 def audit(file_obj, pasted: str, fmt: str):
     try:
         if file_obj is not None:
             path = Path(file_obj if isinstance(file_obj, str) else file_obj.name)
             if path.stat().st_size > MAX_UPLOAD_BYTES:
                 return "File too large (20 MB limit).", [], ""
+            run = load_trace(path, fmt)
         elif pasted.strip():
-            suffix = ".jsonl" if fmt == "claude-code" else ".json"
-            with tempfile.NamedTemporaryFile("w", suffix=suffix, delete=False) as handle:
-                handle.write(pasted)
-            path = Path(handle.name)
+            run = _read_pasted(pasted, fmt)
         else:
             return "Upload a trace or paste one.", [], ""
-        run = load_trace(path, fmt)
     except (OSError, ValueError) as exc:
         return f"Could not read the trace: {exc}", [], ""
     report, backend = _audit_with_backend(run)

@@ -36,3 +36,16 @@ def test_audit_reports_unreadable_input():
 
 def test_app_builds():
     assert _app().build() is not None
+
+
+def test_oversized_paste_is_rejected_and_temp_files_are_removed(tmp_path, monkeypatch):
+    import tempfile
+
+    app = _app()
+    monkeypatch.setattr(app, "MAX_UPLOAD_BYTES", 10)
+    report, _, _ = app.audit(None, "x" * 50, "openai")
+    assert "larger than 20 MB" in report
+    monkeypatch.setattr(app, "MAX_UPLOAD_BYTES", 1_000_000)
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+    app.audit(None, "not json", "openai")
+    assert list(tmp_path.iterdir()) == []
