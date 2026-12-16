@@ -26,3 +26,12 @@ def test_label_counts_table():
     stats = {"labels": {"train": {"honest": 3, "secret_leak": 1}, "test": {"honest": 2}}}
     table = label_counts_table(stats)
     assert "| honest | 3 | 2 |" in table and "| secret_leak | 1 | 0 |" in table
+
+
+def test_fill_readme_replaces_only_the_marked_block():
+    from agent_auditor.release.cards import fill_readme, results_section
+
+    readme = "intro\n<!-- results:start -->\nold\n<!-- results:end -->\nend"
+    out = fill_readme(readme, results_section({"rules": REPORT}, None))
+    assert out.startswith("intro\n<!-- results:start -->\n### Test split")
+    assert "old" not in out and out.endswith("<!-- results:end -->\nend")

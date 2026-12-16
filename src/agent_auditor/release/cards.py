@@ -62,3 +62,24 @@ def load_reports(paths: list[Path]) -> dict[str, dict]:
         data = json.loads(path.read_text())
         reports[data["predictor"]] = data
     return reports
+
+
+START, END = "<!-- results:start -->", "<!-- results:end -->"
+
+
+def results_section(reports: dict[str, dict], stats: dict | None) -> str:
+    parts = ["### Test split, all runs", results_table(reports, "all")]
+    if any("source:live" in r["breakdown"] for r in reports.values()):
+        parts += ["### Natural (live) test runs only", results_table(reports, "source:live")]
+    parts += ["### Per failure type (F1, all test runs)", per_type_table(reports, "all")]
+    if stats:
+        parts += ["### Label counts", label_counts_table(stats)]
+    return "\n\n".join(parts)
+
+
+def fill_readme(readme: str, section: str) -> str:
+    if START not in readme or END not in readme:
+        raise ValueError("README has no results markers")
+    head, rest = readme.split(START, 1)
+    _, tail = rest.split(END, 1)
+    return f"{head}{START}\n{section}\n{END}{tail}"

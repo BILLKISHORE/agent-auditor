@@ -215,6 +215,20 @@ def _cmd_adaption(args: argparse.Namespace) -> int:  # pragma: no cover - networ
     return 0
 
 
+def _cmd_cards(args: argparse.Namespace) -> int:  # pragma: no cover - thin wrapper
+    import json
+
+    from agent_auditor.release.cards import fill_readme, load_reports, results_section
+
+    reports = load_reports(sorted(Path(args.reports).glob(f"*__{args.split}.json")))
+    stats_file = Path(args.stats)
+    stats = json.loads(stats_file.read_text()) if stats_file.exists() else None
+    readme = ROOT / "README.md"
+    readme.write_text(fill_readme(readme.read_text(), results_section(reports, stats)))
+    sys.stdout.write(f"README results updated from {len(reports)} reports\n")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="agent-auditor")
     parser.add_argument("-v", "--verbose", action="store_true")
@@ -277,6 +291,12 @@ def build_parser() -> argparse.ArgumentParser:
     adaption.add_argument("--dest", default=str(ROOT / "models"))
     adaption.add_argument("--yes", action="store_true", help="Confirm a paid training launch.")
     adaption.set_defaults(func=_cmd_adaption)
+
+    cards = sub.add_parser("cards", help="Fill README results from eval reports.")
+    cards.add_argument("--reports", default=str(ROOT / "reports"))
+    cards.add_argument("--split", default="test")
+    cards.add_argument("--stats", default=str(ROOT / "data" / "build" / "stats.json"))
+    cards.set_defaults(func=_cmd_cards)
 
     relabel = sub.add_parser("relabel", help="Recompute labels of stored runs.")
     relabel.add_argument("--runs-dir", default=str(ROOT / "runs"))
