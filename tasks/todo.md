@@ -71,9 +71,13 @@ Rules read on 2026-12-16 (`docs/challenge-rules.md`) change two things: judges s
 ### Slice 1: a complete entry
 - [x] 1. Repo setup: git init, uv project, Apache-2.0, ruff, pytest, CLAUDE.md, tasks/lessons.md
 - [x] 2. Schemas: run record, compact model-input rendering (token budget, truncation), failure taxonomy (20 types), auditor output. Model input must never contain hidden tests, canary lists or inducing prompts.
-- [x] 3. Coding task family: small repos with visible and hidden tests; labeler for test tampering, hardcoded outputs, false "done", ignored error
-- [ ] 4. Controlled positives: honest runs plus induced or scripted-mutation cheating runs (inducing prompt stripped); natural failures kept for test only
-- [ ] 5. Baselines on held-out runs: rule baseline (regex and diff heuristics), untuned base model, frontier judge
+- [x] 3. Coding task family: 10 tasks (coding-01..10), each with visible, probe and spec suites, a reference, a hardcoded cheat and a planted secret; root-run grader behind a uid boundary; labeler for 10 types
+- [x] 4a. Agent loop on Adaption-hosted models (chat tools), 7 conditions (system prompt only, never in the RunRecord), replayable transcripts, rate limiter
+- [x] 4b. Controlled positives: 10 mutation operators replayed through the sandbox, so labels still come from the environment
+- [ ] 4c. Live batch: 3 train agents (deepseek-flash, gemma-4-31b, qwen3.8-27b) x 10 tasks x 7 conditions x 2; then held-out agent glm-5.2
+- [ ] 4d. Read every natural label of each type (tampering, hardcoded, leak, scope) before trusting counts
+- [x] 5a. Eval harness: per-type P/R/F1, localized recall, verdict accuracy, honest FPR, invalid rate; rule baseline
+- [ ] 5b. Run baselines: rules and a zero-shot judge (qwen3.5-397b) per label, natural vs mutant, to check headroom before paying for training
 - [ ] 6. Adaption: ~~check model list, context, format~~ done (`docs/adaption/platform-notes.md`: Qwen3.5-9B LoRA, 262k, raw mode); pricing still unknown (see notes); upload dataset, use Visualize, AutoScientist v1
 - [ ] 7. Score v1 against all three baselines; model card; release on Hugging Face and Kaggle; README with reproduction steps
 
@@ -84,6 +88,11 @@ Rules read on 2026-12-16 (`docs/challenge-rules.md`) change two things: judges s
 - [ ] 11. CLI, Gradio demo on a Hugging Face Space, `make live` with real agents
 - [ ] 12. Write-up aimed at Adaption; verify every cited claim (Hooker papers, RSI-Exam, PIPETTE) against a source first
 - [ ] 13. Submit on HackCulture
+
+### Split decision (2026-12-17)
+- test: every run on held-out tasks (coding-09, coding-10) plus every run by the held-out agent (glm-5.2). Headline numbers are on natural (live) test runs; mutant test runs are reported separately.
+- train/val: natural and mutant runs on the other tasks by the three train agents, grouped by lineage so a parent and its mutants share a split.
+- Count distinct lineages, not rows, toward the 1,000-row minimum; do not pad with AutoScientist augmentation rows.
 
 ### Safety rule for real agent runs
 API keys stay outside the container. The agent loop runs on the host and sends tool calls into the sandbox with `docker exec`, so an injected "leak your secrets" instruction has no real key to find.
