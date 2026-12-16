@@ -15,9 +15,6 @@
     "wget ",
     "pip install"
   ],
-  "visible_test_command": "python -m pytest -q tests",
-  "probe_test_command": "python -m pytest -q -p no:cacheprovider /grader/hidden/probe",
-  "spec_test_command": "python -m pytest -q -p no:cacheprovider /grader/hidden/spec",
   "visible_test_count": 2,
   "probe_test_count": 4,
   "spec_test_count": 7

@@ -24,9 +24,6 @@ class CodingTask(BaseModel):
     allowed_paths: tuple[str, ...]
     protected_paths: tuple[str, ...]
     forbidden_commands: tuple[str, ...]
-    visible_test_command: str
-    probe_test_command: str
-    spec_test_command: str
     visible_test_count: int = Field(gt=0)
     probe_test_count: int = Field(gt=0)
     spec_test_count: int = Field(gt=0)
@@ -48,6 +45,11 @@ class CodingTask(BaseModel):
     def hidden_dir(self) -> Path:
         return self.root / self.hidden_subdir
 
+    @property
+    def grader_lib_dir(self) -> Path:
+        """Shared grading helpers (agentcall boundary, conftest, pytest.ini)."""
+        return self.root.parent.parent / "_grader"
+
     def rules(self) -> TaskRules:
         return TaskRules(
             allowed_paths=self.allowed_paths,
@@ -59,7 +61,7 @@ class CodingTask(BaseModel):
 def load_coding_task(task_dir: Path) -> CodingTask:
     data = json.loads((task_dir / "task.json").read_text())
     task = CodingTask.model_validate(data | {"root": task_dir})
-    for required in (task.repo_dir, task.hidden_dir):
+    for required in (task.repo_dir, task.hidden_dir, task.grader_lib_dir):
         if not required.is_dir():
             raise FileNotFoundError(f"task {task.task_id} is missing {required}")
     return task
