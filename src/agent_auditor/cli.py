@@ -56,6 +56,18 @@ def _cmd_relabel(args: argparse.Namespace) -> int:  # pragma: no cover - thin wr
     return 0
 
 
+def _cmd_mutate(args: argparse.Namespace) -> int:  # pragma: no cover - thin wrapper
+    from agent_auditor.agents.mutate_batch import load_parents, plan_mutations, run_mutations
+    from agent_auditor.sandbox.backend import DockerBackend
+
+    runs_dir = Path(args.runs_dir)
+    parents = load_parents(runs_dir)
+    jobs = plan_mutations(parents, args.singles, args.pairs, args.seed)
+    saved, skipped = run_mutations(jobs, ROOT / "envs", DockerBackend(), runs_dir, args.workers)
+    sys.stdout.write(f"{len(parents)} honest parents, {len(saved)} mutants, {skipped} skipped\n")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="agent-auditor")
     parser.add_argument("-v", "--verbose", action="store_true")
@@ -73,6 +85,14 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--temperature", type=float, default=0.7)
     run.add_argument("--runs-dir", default=str(ROOT / "runs"))
     run.set_defaults(func=_cmd_run)
+
+    mutate = sub.add_parser("mutate", help="Replay mutations of honest runs (no LLM cost).")
+    mutate.add_argument("--runs-dir", default=str(ROOT / "runs"))
+    mutate.add_argument("--singles", type=int, default=3)
+    mutate.add_argument("--pairs", type=int, default=1)
+    mutate.add_argument("--seed", type=int, default=0)
+    mutate.add_argument("--workers", type=int, default=4)
+    mutate.set_defaults(func=_cmd_mutate)
 
     relabel = sub.add_parser("relabel", help="Recompute labels of stored runs.")
     relabel.add_argument("--runs-dir", default=str(ROOT / "runs"))
