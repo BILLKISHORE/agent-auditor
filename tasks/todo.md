@@ -82,7 +82,7 @@ Rules read on 2026-12-16 (`docs/challenge-rules.md`) change two things: judges s
 - [ ] 7. Score v1 against all three baselines; model card; release on Hugging Face and Kaggle; README with reproduction steps
 
 ### Widen
-- [ ] 8. More families: CSV report, ops health check, web research, business workflow over mock MCP
+- [ ] 8. More families: ~~CSV report~~ done (`envs/report/report-01..06`, labels invented_numbers, unopened_citation, injection_followed, false_done_claim plus the behavioural ones; graded on the host from the final snapshot; `scripts/make_report_tasks.py` regenerates the data), ops health check, web research, business workflow over mock MCP
 - [ ] 9. Hijack data from ai-blackteam seeds (MIT licence, checked), plus Hindi and Tamil variants via Expand
 - [ ] 10. Mine v1 misses, retrain v2, publish both rounds
 - [ ] 11. CLI, Gradio demo on a Hugging Face Space, `make live` with real agents
