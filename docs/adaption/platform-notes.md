@@ -26,5 +26,10 @@ The list also has larger models (Qwen3.5-122B, gpt-oss-120b, Nemotron 120B, Llam
 - Upload with `processing_mode: "raw"` and `column_mapping: {prompt, completion}`. Raw mode skips augmentation, so the environment labels reach training unchanged. Adapt mode rewrites completions, which would corrupt step-level evidence.
 - AutoScientist reports a win rate against the base model. That is the platform's own metric. Our per-type precision and recall on held-out families stays the headline result.
 - `training_method: "alignment"` takes chosen / rejected pairs. A v2 could pair a correct audit with one that misses a flag.
-- `datasets.extend_trajectories` and `estimate: true` exist. Estimate mode returns a credit cost without starting a run, so use it before every paid call.
+- `estimate: true` (returns a credit cost without starting a run) exists only on `datasets.extend_trajectories`. AutoScientist has no cost field in the SDK, so its pricing is still unknown. Check the docs or dashboard before the first run.
+- Raw mode skips the adaptation pipeline, but judges score use of Adaptive Data. Use it where it cannot touch labels: Expand or translate on a copy, and Visualize.
+- Visualize is not an SDK resource. Find how it is reached (dashboard or MCP tool) before step 6.
+- AutoScientist holds out part of the upload for its own evaluation. Never upload the held-out family or held-out agent split.
+- Read `autoscientist.download` and `datasets.get_export_links` before fixing the base model, because the HF and Kaggle release depends on what can be exported.
+- `context_length` may not be the training maximum. Check the `recommend_hyperparams` response for the real sequence length.
 - No dataset exists in the account yet.
