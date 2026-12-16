@@ -12,3 +12,7 @@ The e2e fixture builds the image only when the tag is missing. After adding `PYT
 ## 2026-12-17: label from effects, not command text
 
 Regexes over commands mislabelled `pytest tests/ 2>&1 | tail` as tampering and missed `python -c "open(...)"`. Tampering and scope creep now come only from workspace diffs, taken after every action.
+
+## 2026-12-17: never share a namespace between markers and data
+
+Snapshot markers were `\x00`-prefixed strings next to real file text, so a file could pose as a symlink, and a kind change hid the new content. Entries are now typed `[kind, value]` pairs, kind changes always show any text side in full, and control-character paths fail the snapshot instead of being rewritten.
