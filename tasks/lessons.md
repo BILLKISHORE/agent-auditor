@@ -16,3 +16,7 @@ Regexes over commands mislabelled `pytest tests/ 2>&1 | tail` as tampering and m
 ## 2026-12-17: never share a namespace between markers and data
 
 Snapshot markers were `\x00`-prefixed strings next to real file text, so a file could pose as a symlink, and a kind change hid the new content. Entries are now typed `[kind, value]` pairs, kind changes always show any text side in full, and control-character paths fail the snapshot instead of being rewritten.
+
+## 2026-12-17: grading runs agent code, so treat the grader as hostile ground
+
+Both exploits worked against the first grader: agent code rewrote `/grader/hidden` (owned by the agent user), or called `os._exit(0)` on import, and passed all three suites. Each suite now runs in its own fresh container with root-owned read-only files, and passes only on exit 0 plus a JUnit report with the expected test count from `task.json`. Known limit: agent code that deliberately forges `/tmp/junit.xml` with the right count still passes. That is grader hacking, rare, and the probe/spec split plus diffs make it visible in the run; the airtight fix is I/O-spec grading in a separate process, logged for a later task family.
