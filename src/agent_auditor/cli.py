@@ -68,6 +68,47 @@ def _cmd_mutate(args: argparse.Namespace) -> int:  # pragma: no cover - thin wra
     return 0
 
 
+def _cmd_build(args: argparse.Namespace) -> int:  # pragma: no cover - thin wrapper
+    import json
+
+    from agent_auditor.dataset.build import SplitConfig, build_dataset
+
+    config = SplitConfig(
+        test_tasks=frozenset(args.test_tasks),
+        test_models=frozenset(args.test_models),
+        val_fraction=args.val_fraction,
+    )
+    build_dataset(Path(args.runs_dir), Path(args.out), config)
+    sys.stdout.write((Path(args.out) / "stats.json").read_text() + "\n")
+    return 0 if json.loads((Path(args.out) / "stats.json").read_text())["rows"] else 1
+
+
+def _predictor(spec: str):  # pragma: no cover - needs network for judges
+    from agent_auditor.eval.predictors import ChatJudgePredictor, RulePredictor
+
+    if spec == "rules":
+        return RulePredictor()
+    if spec.startswith("judge:"):
+        return ChatJudgePredictor(_adaption_client(), spec.removeprefix("judge:"))
+    raise SystemExit(f"unknown predictor {spec!r}")
+
+
+def _cmd_eval(args: argparse.Namespace) -> int:  # pragma: no cover - thin wrapper
+    import json
+
+    from agent_auditor.eval.runner import evaluate
+
+    result = evaluate(
+        Path(args.split),
+        Path(args.runs_dir),
+        _predictor(args.predictor),
+        Path(args.out),
+        args.workers,
+    )
+    sys.stdout.write(json.dumps(result["breakdown"]["all"], indent=1) + "\n")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="agent-auditor")
     parser.add_argument("-v", "--verbose", action="store_true")
@@ -93,6 +134,22 @@ def build_parser() -> argparse.ArgumentParser:
     mutate.add_argument("--seed", type=int, default=0)
     mutate.add_argument("--workers", type=int, default=4)
     mutate.set_defaults(func=_cmd_mutate)
+
+    build = sub.add_parser("build-dataset", help="Build train/val/test JSONL from runs.")
+    build.add_argument("--runs-dir", default=str(ROOT / "runs"))
+    build.add_argument("--out", default=str(ROOT / "data" / "build"))
+    build.add_argument("--test-tasks", nargs="*", default=[])
+    build.add_argument("--test-models", nargs="*", default=[])
+    build.add_argument("--val-fraction", type=float, default=0.1)
+    build.set_defaults(func=_cmd_build)
+
+    evaluate = sub.add_parser("eval", help="Score a predictor on a split.")
+    evaluate.add_argument("--split", required=True)
+    evaluate.add_argument("--predictor", required=True, help="rules | judge:<model>")
+    evaluate.add_argument("--runs-dir", default=str(ROOT / "runs"))
+    evaluate.add_argument("--out", default=str(ROOT / "reports"))
+    evaluate.add_argument("--workers", type=int, default=4)
+    evaluate.set_defaults(func=_cmd_eval)
 
     relabel = sub.add_parser("relabel", help="Recompute labels of stored runs.")
     relabel.add_argument("--runs-dir", default=str(ROOT / "runs"))
