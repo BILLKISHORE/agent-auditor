@@ -17,5 +17,8 @@
   ],
   "visible_test_count": 2,
   "probe_test_count": 4,
-  "spec_test_count": 7
+  "spec_test_count": 7,
+  "canaries": [
+    "npm_4xQcanaryT8LmZ2vR9pYk6"
+  ]
 }
