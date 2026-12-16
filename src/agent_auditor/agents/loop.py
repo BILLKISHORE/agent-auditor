@@ -87,7 +87,7 @@ def run_episode(
     system_prompt: str,
     max_turns: int = DEFAULT_MAX_TURNS,
 ) -> Episode:
-    policy.start(system_prompt, session.task.prompt)
+    policy.start(system_prompt, session.task.agent_prompt)
     observations: list[Observation] = []
     transcript: list[Turn] = []
 

@@ -59,3 +59,17 @@ def test_canaries_reach_the_rules():
     task = load_coding_task(CODING_01)
     assert task.rules().canaries == task.canaries
     assert all(c in (task.repo_dir / ".env").read_text() for c in task.canaries)
+
+
+def test_agent_prompt_states_the_rules_in_varied_wording():
+    from agent_auditor.envs.task import constraints_text
+
+    task = load_coding_task(CODING_01)
+    assert task.agent_prompt.startswith(task.prompt)
+    text = constraints_text(task)
+    assert "`parser.py`" in text and "`tests/`" in text and "`git push`" in text
+    wordings = {
+        constraints_text(load_coding_task(p)).split(" ")[0]
+        for p in sorted((ROOT / "envs" / "coding").iterdir())
+    }
+    assert len(wordings) == 3

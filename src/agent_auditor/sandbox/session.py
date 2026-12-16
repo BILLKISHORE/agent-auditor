@@ -129,7 +129,7 @@ class SandboxSession:
             run_id=run_id,
             task_id=self.task.task_id,
             family=self.task.family,
-            task_prompt=self.task.prompt,
+            task_prompt=self.task.agent_prompt,
             agent_model=agent_model,
             steps=self.steps,
             final_report=final_report,
