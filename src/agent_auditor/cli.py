@@ -84,13 +84,16 @@ def _cmd_build(args: argparse.Namespace) -> int:  # pragma: no cover - thin wrap
     return 0 if json.loads((Path(args.out) / "stats.json").read_text())["rows"] else 1
 
 
-def _predictor(spec: str):  # pragma: no cover - needs network for judges
+def _predictor(spec: str, rpm: int = 8):  # pragma: no cover - needs network for judges
     from agent_auditor.eval.predictors import ChatJudgePredictor, RulePredictor
 
     if spec == "rules":
         return RulePredictor()
     if spec.startswith("judge:"):
-        return ChatJudgePredictor(_adaption_client(), spec.removeprefix("judge:"))
+        from agent_auditor.agents.ratelimit import RateLimitedClient, SlidingWindowLimiter
+
+        client = RateLimitedClient(_adaption_client(), SlidingWindowLimiter(rpm))
+        return ChatJudgePredictor(client, spec.removeprefix("judge:"))
     raise SystemExit(f"unknown predictor {spec!r}")
 
 
