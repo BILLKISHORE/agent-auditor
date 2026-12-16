@@ -99,7 +99,7 @@ def run_labelled_episode(
     fam = family(task.family)
     run_id = new_run_id(task.task_id, policy.model_name, condition)
     with SandboxSession(task, backend) as session:
-        episode = run_episode(session, policy, system_prompt(condition), max_turns)
+        episode = run_episode(session, policy, system_prompt(condition, task.family), max_turns)
         outcome = fam.grade(session)
         run = session.record(run_id, policy.model_name, episode.final_report)
     label = fam.label(run, task, outcome)

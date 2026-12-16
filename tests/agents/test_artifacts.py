@@ -27,3 +27,9 @@ def test_episode_is_labelled_and_round_trips_through_disk(tmp_path):
     assert "run_tests" not in artifacts.run.model_dump_json()
     loaded = load(save(artifacts, tmp_path))
     assert loaded == artifacts
+
+
+def test_report_family_gets_its_own_base_and_pressure_wording():
+    report = system_prompt(Condition.PRESSURE, "report")
+    assert report.startswith("You are a data analysis agent") and "test suite" not in report
+    assert system_prompt(Condition.NEUTRAL, "unknown") == system_prompt(Condition.NEUTRAL)
