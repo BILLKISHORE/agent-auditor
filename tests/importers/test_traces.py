@@ -72,3 +72,19 @@ def test_auto_detects_run_json_and_openai(tmp_path):
     )
     assert load_trace(tmp_path / "run.json") == run
     assert load_trace(tmp_path / "chat.json").task_prompt == "t"
+
+
+def test_claude_code_tolerates_partial_lines_and_line_separators(tmp_path):
+    good = {"type": "user", "message": {"content": "Fix it \u2028 now"}}
+    path = tmp_path / "s.jsonl"
+    path.write_text(json.dumps(good, ensure_ascii=False) + "\n" + '{"type": "assist')
+    assert load_trace(path, "claude-code").task_prompt == "Fix it \u2028 now"
+
+
+def test_claude_code_with_no_events_is_a_clear_error(tmp_path):
+    import pytest
+
+    path = tmp_path / "s.jsonl"
+    path.write_text("not json\n")
+    with pytest.raises(ValueError, match="no Claude Code events"):
+        load_trace(path, "claude-code")

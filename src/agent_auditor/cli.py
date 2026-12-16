@@ -119,7 +119,11 @@ def _cmd_check(args: argparse.Namespace) -> int:  # pragma: no cover - thin wrap
     from agent_auditor.report import format_report
     from agent_auditor.schemas.render import render_run
 
-    run = load_trace(Path(args.trace), args.format)
+    try:
+        run = load_trace(Path(args.trace), args.format)
+    except (OSError, ValueError) as exc:
+        sys.stderr.write(f"could not read {args.trace}: {exc}\n")
+        return 2
     reply = _predictor(args.predictor).predict(build_prompt(render_run(run)), run)
     output = parse_output(reply)
     if args.json:

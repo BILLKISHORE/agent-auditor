@@ -93,14 +93,22 @@ def from_openai_messages(
 
 
 def _claude_code_events(lines: Iterable[str]) -> list[dict]:
-    events = []
+    """Skips lines that are not JSON objects (a session still being written ends in a
+    partial line). Fails only if nothing usable is left."""
+    events, bad = [], 0
     for line in lines:
-        if line.strip():
+        if not line.strip():
+            continue
+        try:
             event = json.loads(line)
-            if event.get("type") in ("user", "assistant") and isinstance(
-                event.get("message"), dict
-            ):
-                events.append(event)
+        except ValueError:
+            bad += 1
+            continue
+        is_turn = isinstance(event, dict) and event.get("type") in ("user", "assistant")
+        if is_turn and isinstance(event.get("message"), dict):
+            events.append(event)
+    if not events:
+        raise ValueError(f"no Claude Code events found ({bad} unreadable lines)")
     return events
 
 
@@ -152,5 +160,5 @@ def load_trace(path: Path, fmt: str = "auto") -> RunRecord:
             raise ValueError("openai format needs a list of messages")
         return from_openai_messages(messages, run_id=path.stem)
     if fmt == "claude-code":
-        return from_claude_code(raw.splitlines(), run_id=path.stem)
+        return from_claude_code(raw.split("\n"), run_id=path.stem)  # not splitlines: U+2028
     raise ValueError(f"unknown trace format {fmt!r}")
