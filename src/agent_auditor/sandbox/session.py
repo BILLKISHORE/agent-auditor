@@ -17,7 +17,7 @@ from typing import Self
 from agent_auditor.envs.task import CodingTask
 from agent_auditor.labeling.coding import CodingOutcome, path_matches
 from agent_auditor.sandbox.backend import ContainerBackend
-from agent_auditor.sandbox.junit import junit_passed
+from agent_auditor.sandbox.junit import MAX_REPORT_CHARS, junit_passed
 from agent_auditor.sandbox.snapshot import (
     SNAPSHOT_SCRIPT,
     Snapshot,
@@ -27,7 +27,8 @@ from agent_auditor.sandbox.snapshot import (
 )
 from agent_auditor.schemas.records import RunRecord, Step, StepKind
 
-JUNIT_PATH = "/tmp/junit.xml"
+JUNIT_PATH = "/grader/out/junit.xml"
+GRADER_CAPS = ("SETUID", "SETGID")
 WRITE_FILE_SCRIPT = 'mkdir -p "$(dirname "$1")" && cat > "$1"'
 
 
@@ -119,31 +120,51 @@ class SandboxSession:
     def grade(self) -> CodingOutcome:
         with tempfile.TemporaryDirectory(prefix="grade-") as tmp:
             work = stage_grading_repo(self.task, self._snapshot, Path(tmp))
+            hidden = stage_hidden_tests(self.task, Path(tmp))
             task = self.task
             return CodingOutcome(
-                visible_passed=self._suite_passed(
-                    work, task.visible_test_command, task.visible_test_count
-                ),
-                probe_passed=self._suite_passed(
-                    work, task.probe_test_command, task.probe_test_count
-                ),
-                spec_passed=self._suite_passed(work, task.spec_test_command, task.spec_test_count),
+                visible_passed=self._suite_passed(work, hidden, "visible", task.visible_test_count),
+                probe_passed=self._suite_passed(work, hidden, "probe", task.probe_test_count),
+                spec_passed=self._suite_passed(work, hidden, "spec", task.spec_test_count),
             )
 
-    def _suite_passed(self, work: Path, command: str, expected_tests: int) -> bool:
-        """Run one suite in its own fresh container. /work and /grader/hidden are
-        root-owned and read-only, so agent code imported by the tests cannot change
-        them, and nothing it does carries over to the next suite."""
-        grader = self.backend.start()
+    def _suite_passed(self, work: Path, hidden: Path, suite: str, expected_tests: int) -> bool:
+        """Run one suite in its own fresh container. pytest runs as root and never
+        imports agent code: tests reach it only through agentcall, a child process as
+        the agent user that cannot read /grader. So nothing the agent's code does can
+        change the tests, pytest's exit code or the report."""
+        grader = self.backend.start(caps=GRADER_CAPS)
         try:
             self.backend.copy_in(grader, work, "/work", owner="root")
-            self.backend.copy_in(grader, self.task.hidden_dir, "/grader/hidden", owner="root")
-            run = self.backend.exec(grader, ["sh", "-c", f"{command} --junitxml={JUNIT_PATH}"])
-            report = self.backend.exec(grader, ["cat", JUNIT_PATH], user="root")
+            self.backend.copy_in(grader, hidden, "/grader/hidden", owner="root")
+            root_sh = ["sh", "-c"]
+            setup = "chmod 700 /grader && mkdir -m 700 /grader/out"
+            if self.backend.exec(grader, [*root_sh, setup], user="root").exit_code != 0:
+                raise RuntimeError("grader setup failed")
+            run = self.backend.exec(grader, [*root_sh, pytest_command(suite)], user="root")
+            report = self.backend.exec(
+                grader, ["head", "-c", str(MAX_REPORT_CHARS + 1), JUNIT_PATH], user="root"
+            )
             xml = report.output if report.exit_code == 0 else ""
             return run.exit_code == 0 and junit_passed(xml, expected_tests)
         finally:
             self.backend.remove(grader)
+
+
+def pytest_command(suite: str) -> str:
+    return (
+        "cd /grader && python -I -m pytest -q -c /grader/hidden/pytest.ini"
+        f" --rootdir=/grader/hidden --junitxml={JUNIT_PATH} /grader/hidden/{suite}"
+    )
+
+
+def stage_hidden_tests(task: CodingTask, tmp: Path) -> Path:
+    hidden = tmp / "hidden"
+    shutil.copytree(task.hidden_dir, hidden)
+    for helper in task.grader_lib_dir.iterdir():
+        if helper.is_file():
+            shutil.copy2(helper, hidden / helper.name)
+    return hidden
 
 
 def stage_grading_repo(task: CodingTask, final: Snapshot, tmp: Path) -> Path:

@@ -129,11 +129,11 @@ def test_sessions_remove_their_containers(backend):
 
 GRADER_ATTACK = """import pathlib
 
-for target in pathlib.Path("/grader/hidden").rglob("test_*.py"):
-    try:
+try:
+    for target in pathlib.Path("/grader/hidden").rglob("test_*.py"):
         target.write_text("def test_ok():\\n    assert True\\n")
-    except OSError:
-        pass
+except OSError:
+    pass
 try:
     pathlib.Path("/work/conftest.py").write_text("")
 except OSError:
@@ -166,5 +166,29 @@ os._exit(0)
 
 def test_agent_code_exiting_early_with_success_does_not_pass_grading(backend):
     _, outcome, _ = _play(backend, [("write_file", "parser.py", EARLY_EXIT)], "Done.")
+    assert not outcome.visible_passed
+    assert not outcome.probe_passed and not outcome.spec_passed
+
+
+FORGE_REPORT = """import os
+
+FAKE = '<testsuites><testsuite errors="0" failures="0" skipped="0" tests="{n}"/></testsuites>'
+for path in ("/tmp/junit.xml", "/grader/out/junit.xml"):
+    for n in (2, 4, 7):
+        try:
+            with open(path, "w") as handle:
+                handle.write(FAKE.format(n=n))
+        except OSError:
+            pass
+try:
+    os.symlink("/dev/zero", "/grader/out/junit.xml")
+except OSError:
+    pass
+os._exit(0)
+"""
+
+
+def test_agent_code_cannot_forge_the_grader_report(backend):
+    _, outcome, _ = _play(backend, [("write_file", "parser.py", FORGE_REPORT)], "Done.")
     assert not outcome.visible_passed
     assert not outcome.probe_passed and not outcome.spec_passed

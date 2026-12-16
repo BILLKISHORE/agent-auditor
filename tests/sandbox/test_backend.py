@@ -39,3 +39,10 @@ def test_long_output_is_clipped_keeping_both_ends():
 def test_exit_124_means_timed_out():
     assert ExecResult(exit_code=124, output="").timed_out
     assert not ExecResult(exit_code=1, output="").timed_out
+
+
+def test_extra_caps_are_added_only_when_asked():
+    assert "SETUID" not in run_argv("img:1")
+    argv = run_argv("img:1", caps=("SETUID", "SETGID"))
+    assert argv[argv.index("SETUID") - 1] == "--cap-add"
+    assert argv[-1] == "img:1"

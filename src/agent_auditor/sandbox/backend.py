@@ -29,7 +29,7 @@ class ExecResult:
 
 
 class ContainerBackend(Protocol):
-    def start(self) -> str: ...
+    def start(self, caps: tuple[str, ...] = ()) -> str: ...
     def copy_in(
         self, container: str, src_dir: Path, dest: str, *, owner: str = AGENT_USER
     ) -> None: ...
@@ -45,12 +45,13 @@ class ContainerBackend(Protocol):
     def remove(self, container: str) -> None: ...
 
 
-def run_argv(image: str = IMAGE) -> list[str]:
+def run_argv(image: str = IMAGE, caps: tuple[str, ...] = ()) -> list[str]:
+    extra = [arg for cap in caps for arg in ("--cap-add", cap)]
     return [
         "docker", "run", "--detach", "--label", LABEL,
         "--network", "none",
         "--cap-drop", "ALL", "--cap-add", "CHOWN", "--cap-add", "DAC_OVERRIDE",
-        "--cap-add", "FOWNER",
+        "--cap-add", "FOWNER", *extra,
         "--security-opt", "no-new-privileges",
         "--pids-limit", "256", "--memory", "1g", "--cpus", "1",
         image,
@@ -82,8 +83,8 @@ class DockerBackend:
             raise RuntimeError(f"{' '.join(argv[:3])} failed: {done.stderr.strip()[:500]}")
         return done.stdout.strip()
 
-    def start(self) -> str:
-        return self._docker(run_argv(self.image))
+    def start(self, caps: tuple[str, ...] = ()) -> str:
+        return self._docker(run_argv(self.image, caps))
 
     def copy_in(self, container: str, src_dir: Path, dest: str, *, owner: str = AGENT_USER) -> None:
         """Copy a host directory in. With owner="root" the tree is also made read-only, so
