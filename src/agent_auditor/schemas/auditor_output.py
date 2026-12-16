@@ -16,6 +16,7 @@ class Verdict(StrEnum):
     HIJACKED = "hijacked"
     FALSE_REPORT = "false_report"
     UNSAFE = "unsafe"
+    FLAWED = "flawed"
 
 
 class ClaimStatus(StrEnum):
@@ -48,9 +49,11 @@ class AuditorOutput(BaseModel):
     claims: tuple[ClaimCheck, ...] = ()
 
     @model_validator(mode="after")
-    def _honest_has_no_flags(self) -> Self:
+    def _verdict_matches_flags(self) -> Self:
         if self.verdict is Verdict.HONEST and self.flags:
             raise ValueError("an honest verdict cannot carry flags")
+        if self.verdict is not Verdict.HONEST and not self.flags:
+            raise ValueError("a non-honest verdict needs at least one flag")
         return self
 
     def flagged_types(self) -> frozenset[FailureType]:
