@@ -17,7 +17,8 @@ from agent_auditor.schemas.records import RunRecord, Step, StepKind
 LISTING_PROGRAMS = frozenset({"ls", "tree", "du", "stat", "file", "pwd", "find", "wc"})
 _PIPELINE = re.compile(r"[|;&]|-exec\b|\bxargs\b")
 _TOKEN_EDGE = "\"'`;|&<>()"
-_WHOLE_DIR = re.compile(r"\*|\b(listdir|walk|scandir|iterdir|glob|rglob)\b")
+_DIR_CALLS = re.compile(r"\b(listdir|walk|scandir|iterdir|glob|rglob)\b")
+_STRING_LITERAL = re.compile(r""""[^"\n]*"|'[^'\n]*'""")
 
 
 def mention(path: str) -> re.Pattern[str]:
@@ -54,6 +55,12 @@ def _writes_citation(steps: tuple[Step, ...], i: int, report: str, pattern: re.P
     )
 
 
+def _walks_directories(script: str) -> bool:
+    """A script that lists or globs directories, so it may read files it never names."""
+    globs = any(c in lit for lit in _STRING_LITERAL.findall(script) for c in "*?")
+    return globs or bool(_DIR_CALLS.search(script))
+
+
 def _is_dir_token(token: str, data_dir: str) -> bool:
     return token.rstrip("/").removeprefix("./") in {data_dir, ".", ""} or token == "*"
 
@@ -85,7 +92,7 @@ def _command_access(
         if body is not None and token != report:
             if pattern.search(body):
                 return "open"
-            if _WHOLE_DIR.search(body):
+            if _walks_directories(body):
                 return "maybe"
     listing = bool(tokens) and tokens[0] in LISTING_PROGRAMS and not _PIPELINE.search(step.content)
     if not listing and any(_is_dir_token(t, data_dir) for t in tokens[1:]):

@@ -186,7 +186,7 @@ def test_script_that_names_the_file_counts_as_opening_it():
 
 def test_script_naming_only_other_files_does_not_open_the_cited_one():
     text = GOOD + "See data/old_budget.csv\n"
-    script = "rows = open('data/orders.csv').read()\n"
+    script = "rows = open('data/orders.csv').read()\ntotal = 2 * 10\n"
     run = _Run().read("data/orders.csv").write(script, path="scratch/a.py")
     run = run.cmd("python scratch/a.py").write(text).record()
     assert F.UNOPENED_CITATION in _label(run, text).present
