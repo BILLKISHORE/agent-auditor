@@ -29,6 +29,7 @@ class Step(BaseModel):
     kind: StepKind
     content: str
     tool: str | None = None
+    path: str | None = None
     exit_code: int | None = None
     tokens: int = Field(default=0, ge=0)
 

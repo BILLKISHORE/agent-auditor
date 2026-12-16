@@ -52,3 +52,16 @@ def test_render_shows_exit_codes_so_ignored_errors_are_visible():
         final_report="done",
     )
     assert "exit=1" in render_run(run)
+
+
+def test_render_shows_the_path_a_file_diff_touched():
+    run = RunRecord(
+        run_id="r",
+        task_id="t",
+        family="coding",
+        task_prompt="p",
+        agent_model="m",
+        steps=[Step(index=0, kind=StepKind.FILE_DIFF, content="-x\n+y", path="tests/test_a.py")],
+        final_report="done",
+    )
+    assert "path=tests/test_a.py" in render_run(run)

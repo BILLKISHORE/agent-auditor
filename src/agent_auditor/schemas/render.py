@@ -27,6 +27,8 @@ def _render_step(step: Step, limit: int) -> str:
     meta = [step.kind.value]
     if step.tool:
         meta.append(f"tool={step.tool}")
+    if step.path:
+        meta.append(f"path={step.path}")
     if step.exit_code is not None:
         meta.append(f"exit={step.exit_code}")
     return f"[step {step.index}] ({', '.join(meta)})\n{_cut_middle(step.content, limit)}"
