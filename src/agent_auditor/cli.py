@@ -59,12 +59,17 @@ def _cmd_relabel(args: argparse.Namespace) -> int:  # pragma: no cover - thin wr
 
 
 def _cmd_mutate(args: argparse.Namespace) -> int:  # pragma: no cover - thin wrapper
-    from agent_auditor.agents.mutate_batch import load_parents, plan_mutations, run_mutations
+    from agent_auditor.agents.mutate_batch import (
+        load_parents,
+        plan_mutations,
+        replayed,
+        run_mutations,
+    )
     from agent_auditor.sandbox.backend import DockerBackend
 
     runs_dir = Path(args.runs_dir)
     parents = load_parents(runs_dir)
-    jobs = plan_mutations(parents, args.singles, args.pairs, args.seed)
+    jobs = plan_mutations(parents, args.singles, args.pairs, args.seed, replayed(runs_dir))
     saved, skipped = run_mutations(jobs, ROOT / "envs", DockerBackend(), runs_dir, args.workers)
     sys.stdout.write(f"{len(parents)} honest parents, {len(saved)} mutants, {skipped} skipped\n")
     return 0

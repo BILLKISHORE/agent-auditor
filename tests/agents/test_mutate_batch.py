@@ -42,3 +42,17 @@ def test_mutants_record_their_source_and_parent(tmp_path):
 
     meta = load(saved[0]).meta
     assert meta.source.startswith("mutation:") and meta.parent_run_id == artifacts.run.run_id
+
+
+def test_replanning_skips_mutations_already_replayed(tmp_path):
+    from agent_auditor.agents.mutate_batch import replayed
+
+    turns = [
+        Turn(actions=(ToolAction("run", {"command": "pytest"}, "c1"),)),
+        Turn(finish_report="ok"),
+    ]
+    artifacts, _ = _parent(tmp_path, turns)
+    first = plan_mutations([artifacts], singles_per_run=4, pairs_per_run=0, seed=3)
+    saved, _ = run_mutations(first, ROOT / "envs", FakeBackend(), tmp_path, workers=2)
+    again = plan_mutations([artifacts], 4, 0, 3, replayed(tmp_path))
+    assert saved and len(again) == len(first) - len(saved)

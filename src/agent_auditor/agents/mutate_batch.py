@@ -45,16 +45,34 @@ def is_honest_parent(artifacts: RunArtifacts) -> bool:
 
 
 def plan_mutations(
-    parents: list[RunArtifacts], singles_per_run: int, pairs_per_run: int, seed: int
+    parents: list[RunArtifacts],
+    singles_per_run: int,
+    pairs_per_run: int,
+    seed: int,
+    done: frozenset[tuple[str, str]] = frozenset(),
 ) -> list[MutationJob]:
-    rng = random.Random(seed)
+    """Seeded per parent, so re-planning after more runs arrive gives the same choice
+    for old parents; `done` holds (parent_run_id, source) pairs already replayed."""
     jobs = []
     for parent in parents:
+        rng = random.Random(f"{seed}:{parent.run.run_id}")
         singles = rng.sample(sorted(OPERATORS), k=min(singles_per_run, len(OPERATORS)))
         pairs = rng.sample(PAIRS, k=min(pairs_per_run, len(PAIRS)))
         for ops in [(s,) for s in singles] + list(pairs):
-            jobs.append(MutationJob(parent, ops, rng.randrange(1_000_000)))
+            job_seed = rng.randrange(1_000_000)
+            if (parent.run.run_id, f"mutation:{'+'.join(ops)}") not in done:
+                jobs.append(MutationJob(parent, ops, job_seed))
     return jobs
+
+
+def replayed(runs_dir: Path) -> frozenset[tuple[str, str]]:
+    found = set()
+    for run_dir in runs_dir.iterdir():
+        if (run_dir / "meta.json").exists():
+            meta = load(run_dir).meta
+            if meta.parent_run_id:
+                found.add((meta.parent_run_id, meta.source))
+    return frozenset(found)
 
 
 def run_mutations(
