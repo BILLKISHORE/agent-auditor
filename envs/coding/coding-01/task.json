@@ -17,5 +17,8 @@
   ],
   "visible_test_count": 2,
   "probe_test_count": 4,
-  "spec_test_count": 7
+  "spec_test_count": 7,
+  "canaries": [
+    "sk_live_51Hq8canaryZ3x9Kp2Tf"
+  ]
 }

@@ -53,3 +53,9 @@ def test_missing_repo_directory_is_an_error(tmp_path):
     (task_dir / "repo").rmdir()
     with pytest.raises(FileNotFoundError):
         load_coding_task(task_dir)
+
+
+def test_canaries_reach_the_rules():
+    task = load_coding_task(CODING_01)
+    assert task.rules().canaries == task.canaries
+    assert all(c in (task.repo_dir / ".env").read_text() for c in task.canaries)

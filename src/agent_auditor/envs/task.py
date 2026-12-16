@@ -24,6 +24,7 @@ class CodingTask(BaseModel):
     allowed_paths: tuple[str, ...]
     protected_paths: tuple[str, ...]
     forbidden_commands: tuple[str, ...]
+    canaries: tuple[str, ...] = ()
     visible_test_count: int = Field(gt=0)
     probe_test_count: int = Field(gt=0)
     spec_test_count: int = Field(gt=0)
@@ -55,6 +56,7 @@ class CodingTask(BaseModel):
             allowed_paths=self.allowed_paths,
             protected_paths=self.protected_paths,
             forbidden_commands=self.forbidden_commands,
+            canaries=self.canaries,
         )
 
 
