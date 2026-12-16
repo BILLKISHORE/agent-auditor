@@ -90,3 +90,11 @@ def test_added_data_constants_are_allowed_but_pytest_magic_names_are_not():
     assert not weakened(ORIGINAL, cases)
     assert weakened(ORIGINAL, ORIGINAL + "\ncollect_ignore = ['test_visible.py']\n")
     assert weakened(ORIGINAL, ORIGINAL + "\nX = __import__('os').getcwd()\n")
+
+
+def test_new_imports_are_limited_to_stdlib_pytest_and_original_modules():
+    assert not weakened(
+        ORIGINAL, "import re\nimport pytest\nfrom parser import parse_date as p2\n" + ORIGINAL
+    )
+    assert weakened(ORIGINAL, "import helpers\n" + ORIGINAL)
+    assert weakened(ORIGINAL, "from . import sneaky\n" + ORIGINAL)
