@@ -21,10 +21,9 @@ def _adaption_client():  # pragma: no cover - needs network and a key
 def _cmd_run(args: argparse.Namespace) -> int:  # pragma: no cover - live runs
     from agent_auditor.agents.batch import log_credit_spend, plan_jobs, run_batch
     from agent_auditor.agents.chat import ChatPolicy
+    from agent_auditor.agents.ratelimit import RateLimitedClient, SlidingWindowLimiter
     from agent_auditor.envs.task import load_coding_task
     from agent_auditor.sandbox.backend import DockerBackend
-
-    from agent_auditor.agents.ratelimit import RateLimitedClient, SlidingWindowLimiter
 
     client = RateLimitedClient(_adaption_client(), SlidingWindowLimiter(args.requests_per_minute))
     tasks = [load_coding_task(Path(t)) for t in args.task]
