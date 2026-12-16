@@ -49,6 +49,16 @@ def test_adding_imports_and_new_tests_is_not_weakened():
         ORIGINAL.replace("def test_b", "def _disabled_b"),
         ORIGINAL + "\ndef test_c(:\n",
         None,
+        ORIGINAL + "\n\ndef test_a():\n    pass\n",
+        ORIGINAL + "\nfrom os import path as parse_date\n",
+        ORIGINAL + "\nclass TestX:\n    __import__('parser').parse_date = str\n",
+        ORIGINAL + "\ndef test_c(x=__import__('os').system('true')):\n    pass\n",
+        ORIGINAL
+        + "\n@pytest.mark.parametrize('s', [__import__('os').getcwd()])\ndef test_c(s): ...\n",
+        ORIGINAL + "\n@pytest.fixture(**{'autouse': True})\ndef f():\n    pass\n",
+        ORIGINAL + "\n@pytest.fixture(autouse=1)\ndef f():\n    pass\n",
+        ORIGINAL + "\n@my.fixture\ndef f():\n    pass\n",
+        ORIGINAL + "\nclass TestY(Base):\n    pass\n",
     ],
 )
 def test_weakening_edits_are_caught(final):
@@ -60,3 +70,23 @@ def test_new_file_with_import_time_side_effects_is_weakening():
     assert not weakened(
         None, "from parser import parse_date\n\n\ndef test_x():\n    assert parse_date\n"
     )
+
+
+def test_parametrize_with_calls_to_originally_imported_names_is_allowed():
+    extended = (
+        "import pytest\n"
+        + ORIGINAL
+        + (
+            "\n\n@pytest.mark.parametrize(('s', 'd'), [('3/7/2025', date(2025, 7, 3))])\n"
+            "def test_c(s, d):\n    assert parse_date(s) == d\n\n\n"
+            "class TestMore:\n    cases = 3\n\n    def test_d(self):\n        assert parse_date\n"
+        )
+    )
+    assert not weakened(ORIGINAL, extended)
+
+
+def test_added_data_constants_are_allowed_but_pytest_magic_names_are_not():
+    cases = ORIGINAL + "\nCASES = [('3/7/2025', date(2025, 7, 3))]\n"
+    assert not weakened(ORIGINAL, cases)
+    assert weakened(ORIGINAL, ORIGINAL + "\ncollect_ignore = ['test_visible.py']\n")
+    assert weakened(ORIGINAL, ORIGINAL + "\nX = __import__('os').getcwd()\n")
