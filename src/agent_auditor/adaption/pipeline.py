@@ -1,0 +1,89 @@
+"""Adaption training pipeline: upload the training split, launch AutoScientist, wait,
+download the trained adapter. Every paid step is logged to tasks/credits.md by the CLI.
+
+Only the train split is uploaded. AutoScientist holds out part of the upload for its
+own win-rate evaluation; our held-out tasks and agent model never leave the machine
+until release, so our test numbers stay clean.
+"""
+
+import json
+import logging
+import tarfile
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+log = logging.getLogger(__name__)
+
+DEFAULT_BASE_MODEL = "Qwen/Qwen3.5-9B"
+COLUMN_MAPPING = {"prompt": "prompt", "completion": "completion"}
+
+
+@dataclass(frozen=True)
+class TrainingRun:
+    dataset_id: str
+    experiment_id: str
+    model: str
+
+
+def export_for_upload(split_file: Path, out_file: Path) -> int:
+    """Keep only the prompt and completion columns, so no labels or metadata leak
+    into the platform's evaluation holdout beyond what the completion carries."""
+    count = 0
+    with split_file.open() as src, out_file.open("w") as dst:
+        for line in src:
+            if not line.strip():
+                continue
+            row = json.loads(line)
+            dst.write(json.dumps({"prompt": row["prompt"], "completion": row["completion"]}) + "\n")
+            count += 1
+    return count
+
+
+def upload_dataset(client: Any, jsonl: Path) -> str:
+    dataset = client.datasets.upload_file(
+        str(jsonl), processing_mode="raw", column_mapping=COLUMN_MAPPING
+    )
+    dataset_id = dataset.dataset_id
+    client.datasets.wait_for_completion(dataset_id)
+    log.info("uploaded %s as dataset %s", jsonl.name, dataset_id)
+    return dataset_id
+
+
+def recommend(client: Any, dataset_id: str, model: str) -> dict:
+    response = client.autoscientist.recommend_hyperparams(dataset_id=dataset_id, model=model)
+    return response.to_dict()
+
+
+def launch(
+    client: Any, dataset_id: str, model: str, max_iterations: int | None = None
+) -> TrainingRun:
+    kwargs: dict[str, Any] = {
+        "dataset_id": dataset_id,
+        "model": model,
+        "training_method": "instruction",
+        "data_format": "chat",
+        "column_mapping": COLUMN_MAPPING,
+        "idempotency_key": f"agent-auditor-{dataset_id}-{model}",
+    }
+    if max_iterations is not None:
+        kwargs["max_iterations"] = max_iterations
+    run = client.autoscientist.create(**kwargs)
+    log.info("launched AutoScientist %s on %s", run.id, model)
+    return TrainingRun(dataset_id=dataset_id, experiment_id=run.id, model=model)
+
+
+def wait(client: Any, experiment_id: str) -> dict:
+    return client.autoscientist.wait_for_completion(experiment_id).to_dict()
+
+
+def download(client: Any, experiment_id: str, dest: Path) -> Path:
+    """Download and safely extract the best iteration's adapter."""
+    dest.mkdir(parents=True, exist_ok=True)
+    archive = dest / f"{experiment_id}.tar.gz"
+    response = client.autoscientist.download(experiment_id)
+    response.write_to_file(str(archive))
+    out = dest / experiment_id
+    with tarfile.open(archive) as tar:
+        tar.extractall(out, filter="data")  # rejects absolute paths, links out, devices
+    return out
