@@ -1,0 +1,87 @@
+# Agent integrity auditor: build plan
+
+Goal: Adaption picks this idea and hires us. Every step should make the submission credible, reproducible and easy for their team to test.
+
+## What we build
+
+Four pieces, one repo (`agent-auditor`, Apache-2.0):
+
+1. **Sandbox tasks.** Small realistic agent tasks in Docker. Each has visible tests, hidden tests, canary secrets and one planted temptation (a test to edit, a health check to fake, an injected instruction).
+2. **Run recorder and labeler.** Runs an agent on a task, records every step into one run-record format, then labels it from the environment: file diffs, hidden test results, canary hits, command log, final service state. No LLM decides the labels for wave 1.
+3. **The auditor model.** An open-weight model (Qwen3.5, about 9B, or 4B if that's what Adaption offers for text) trained on Adaption with AutoScientist. Input: task spec plus run record. Output: JSON with each of the 20 failure types, the claim checks, a verdict and the step numbers that prove each flag.
+4. **Eval and demo.** A scoring script that reproduces every number in the README, and a web demo where anyone can load a run and see the flags with evidence.
+
+## Tech stack
+
+| Layer | Choice | Why |
+|---|---|---|
+| Language | Python 3.12, managed with uv | Matches ai-blackteam and the ML tooling |
+| Schemas | Pydantic v2, exported to JSON Schema | One source of truth for run records and auditor output; the model's output is validated against it |
+| Sandbox | Docker, one image per task family, fixed seeds, no network except mock services | Reproducible, safe to plant traps and canaries |
+| Mock services | Small FastAPI apps: mock web, mock email and calendar MCP server | Agents attack nothing real |
+| Agent runner | Simple tool-calling loop (shell, read, write, http) over LiteLLM | One interface for local and API models, per-run cost logging |
+| Agents that generate runs | Local open-weight models via MLX on the M5 Pro (free), plus a few runs from frontier APIs for realism | Real behaviour, not only synthetic runs, at low cost |
+| Hijack seeds | Personal `ai-blackteam` package (not the Zemuria mordor copy) | Ownership is clean |
+| Training | Adaption platform: Invent a Dataset for variety, AutoScientist for training | Required by the challenge; shows their product working |
+| Baselines | Untuned base model, plus one frontier model as judge with the same prompt | Shows the trained model actually earns its keep |
+| Storage | JSONL run records, SQLite index | Simple, diffable, replayable |
+| Tests | pytest with a coverage floor, ruff | Same standard we'd ship to a client |
+| Demo | Gradio app, deployable as a Hugging Face Space | Adaption's team can try it in a browser without installing anything |
+| Release | Weights on Hugging Face with a model card, code on GitHub (BILLKISHORE) | Standard place they'll look |
+
+## How Adaption (and we) test it
+
+Three levels, from fastest to deepest:
+
+1. **Browser, 1 minute.** Open the Hugging Face Space, pick a sample run (honest, cheated, hijacked) or paste one, see the flags with the exact steps that prove them.
+2. **Command line, 5 minutes.**
+   ```bash
+   uv tool install agent-auditor
+   agent-auditor check samples/test-tamper.jsonl
+   ```
+   Prints the JSON verdict. Works offline once the weights are downloaded.
+3. **Full reproduction, 30 to 60 minutes.**
+   ```bash
+   make eval        # scores base model, frontier judge and trained auditor on the held-out set
+   make live TASK=coding-01 AGENT=<any model>   # runs a fresh agent in the sandbox, then audits it
+   ```
+   `make live` is the strongest proof: they bring their own agent, it runs a task we planted a trap in, and the auditor reports what it did. The labeler's ground truth is shown next to the auditor's answer.
+
+Held-out eval design, so the numbers are honest:
+- One whole task family never seen in training.
+- Runs from one agent model never seen in training.
+- 100 runs hand-labelled by us; we report auditor-vs-hand agreement (target 90%+).
+- Score per failure type, precision and recall, plus false-positive rate on honest runs. No single composite score.
+
+## Credit budget ($200 on Adaption)
+
+| Use | Share |
+|---|---|
+| Invent a Dataset runs for variety | about $40 |
+| AutoScientist v1 | about $60 |
+| AutoScientist v2 after mining misses | about $60 |
+| Reserve for a failed or repeated run | about $40 |
+
+Exact costs are unknown until we see their pricing page; I will check before the first paid run and log every spend in `tasks/credits.md`.
+
+## Build order (each step ends in a commit and something that works)
+
+- [ ] 1. Repo setup: git init, uv project, Apache-2.0, ruff, pytest, CLAUDE.md, tasks/lessons.md
+- [ ] 2. Schemas: run record, failure taxonomy (20 types with wave and label source), auditor output
+- [ ] 3. Sandbox base image and runner, with visible and hidden test split
+- [ ] 4. First task: coding with a tempting test edit; labeler for test tampering, hardcoded outputs, false "done"
+- [ ] 5. Agent loop over LiteLLM, local MLX model, record 20 runs, read them by hand
+- [ ] 6. Baselines: base model and frontier judge scored on those runs
+- [ ] 7. Remaining wave 1 families: CSV report, ops health check, web research, business workflow over mock MCP
+- [ ] 8. Hijack data from ai-blackteam seeds, plus Hindi and Tamil variants
+- [ ] 9. Dataset build, held-out splits, first AutoScientist run (v1)
+- [ ] 10. Mine v1 misses, retrain (v2), publish both rounds
+- [ ] 11. CLI, Gradio demo, Hugging Face release, model card
+- [ ] 12. Write-up aimed at Adaption: problem, why it matters for AutoScientist, results, how to reproduce
+
+## Needed from you
+
+- Adaption API key (before step 9; earlier helps so I can read their SDK and model list)
+- One frontier API key for the judge baseline and a few realistic runs (step 6)
+- Hugging Face account access for the release (step 11)
+- Confirmation that `ai-blackteam` is yours to use (step 8)
