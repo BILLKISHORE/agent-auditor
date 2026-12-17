@@ -11,6 +11,16 @@ from agent_auditor.schemas.records import RunRecord
 DEFAULT_MAX_TOKENS = 1_024
 
 
+FIRST_ADAPTER_DIR = "adapter-mlx"
+
+
+def _adapter_label(adapter_path: str) -> str:
+    """Predictions are cached per predictor name, so two adapters must never share one.
+    The first adapter's directory keeps its original label so its reports stay valid."""
+    name = Path(adapter_path).name
+    return "adapter" if name == FIRST_ADAPTER_DIR else name
+
+
 class MLXPredictor:
     def __init__(
         self, model_path: str, adapter_path: str | None = None, max_tokens: int = DEFAULT_MAX_TOKENS
@@ -19,7 +29,7 @@ class MLXPredictor:
         self.adapter_path = adapter_path
         self.max_tokens = max_tokens
         base = Path(model_path).name or model_path
-        self.name = f"local-{base}" + ("+adapter" if adapter_path else "")
+        self.name = f"local-{base}" + (f"+{_adapter_label(adapter_path)}" if adapter_path else "")
         self._model: Any = None
         self._tokenizer: Any = None
         self._lock = threading.Lock()  # one generation at a time on one GPU
