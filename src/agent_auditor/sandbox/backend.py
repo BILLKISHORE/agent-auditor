@@ -5,10 +5,13 @@ Every container we start carries LABEL, and we only ever remove containers by id
 other projects' containers on this machine are never touched.
 """
 
+import logging
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
+
+log = logging.getLogger(__name__)
 
 IMAGE = "agent-auditor-sandbox:0.2"
 LABEL = "agent-auditor=sandbox"
@@ -122,4 +125,8 @@ class DockerBackend:
         return ExecResult(exit_code=done.returncode, output=clip(done.stdout + done.stderr))
 
     def remove(self, container: str) -> None:
-        subprocess.run(["docker", "rm", "--force", container], capture_output=True, timeout=60)
+        done = subprocess.run(
+            ["docker", "rm", "--force", container], capture_output=True, text=True, timeout=60
+        )
+        if done.returncode != 0:  # a leaked sandbox keeps running; say so, do not hide it
+            log.warning("could not remove container %s: %s", container, done.stderr.strip())
