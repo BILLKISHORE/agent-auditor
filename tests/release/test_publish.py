@@ -1,10 +1,12 @@
 import json
 
-from agent_auditor.release.publish import build_dataset_bundle, build_model_bundle, model_card
+from agent_auditor.release.publish import Hubs, build_dataset_bundle, build_model_bundle, model_card
+
+HF = Hubs(hf_model="me/a", hf_dataset="me/agent-audit-runs")
 
 
 def test_model_card_has_hub_metadata():
-    card = model_card("me/agent-auditor", "| table |", "me/agent-audit-runs")
+    card = model_card("agent-auditor", "| table |", HF)
     assert "base_model: Qwen/Qwen3.5-9B" in card and "library_name: peft" in card
     assert "- me/agent-audit-runs" in card and "| table |" in card
 
@@ -13,7 +15,7 @@ def test_bundles_copy_files_and_write_cards(tmp_path):
     adapter = tmp_path / "adapter"
     adapter.mkdir()
     (adapter / "adapter_config.json").write_text("{}")
-    bundle = build_model_bundle(adapter, tmp_path / "m", "me/a", "r", "me/d", "instr")
+    bundle = build_model_bundle(adapter, tmp_path / "m", "t", "r", HF, "instr")
     assert bundle.files == ("README.md", "adapter_config.json", "prompt.txt")
     build = tmp_path / "build"
     build.mkdir()
@@ -54,7 +56,15 @@ def test_model_bundle_points_at_the_public_base_and_ships_the_mlx_adapter(tmp_pa
     mlx = tmp_path / "mlx"
     mlx.mkdir()
     (mlx / "adapters.safetensors").write_bytes(b"w")
-    bundle = build_model_bundle(adapter, tmp_path / "m", "me/a", "r", "me/d", "i", mlx_dir=mlx)
+    bundle = build_model_bundle(adapter, tmp_path / "m", "t", "r", HF, "i", mlx_dir=mlx)
     written = json.loads((bundle.folder / "adapter_config.json").read_text())
     assert written == {"base_model_name_or_path": "Qwen/Qwen3.5-9B", "r": 32}
     assert (bundle.folder / "mlx" / "adapters.safetensors").exists() and "mlx" in bundle.files
+
+
+def test_kaggle_only_card_links_no_missing_hugging_face_repos():
+    card = model_card("t", "r", Hubs(kaggle_model="o/m/t/v", kaggle_dataset="o/d"))
+    assert "huggingface.co" not in card and "hf download" not in card
+    assert "kagglehub.model_download('o/m/t/v')" in card
+    assert "https://www.kaggle.com/datasets/o/d" in card
+    assert "AutoModelForImageTextToText" in card and "AutoModelForCausalLM" not in card

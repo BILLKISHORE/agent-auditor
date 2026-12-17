@@ -35,14 +35,68 @@ def _lora_line(lora: dict | None) -> str:
     return f"- LoRA rank {lora.get('r')}, alpha {lora.get('lora_alpha')}, on {modules}\n"
 
 
-def model_card(repo_id: str, results_md: str, dataset_repo: str, lora: dict | None = None) -> str:
+@dataclass(frozen=True)
+class Hubs:
+    """Where this release lives, so the card links only to copies that exist."""
+
+    hf_model: str | None = None
+    hf_dataset: str | None = None
+    kaggle_model: str | None = None
+    kaggle_dataset: str | None = None
+
+
+def _download_lines(hubs: Hubs) -> str:
+    lines = []
+    if hubs.hf_model:
+        lines.append(f"hf download {hubs.hf_model} --local-dir auditor")
+    if hubs.kaggle_model:
+        lines.append(
+            'python -c "import kagglehub, shutil; '
+            f"shutil.copytree(kagglehub.model_download('{hubs.kaggle_model}'), 'auditor')\""
+        )
+    if len(lines) == 2:
+        lines[1] = "# or, from Kaggle:\n" + lines[1]
+    return "\n".join(lines)
+
+
+def _dataset_links(hubs: Hubs) -> str:
+    links = []
+    if hubs.hf_dataset:
+        links.append(f"https://huggingface.co/datasets/{hubs.hf_dataset}")
+    if hubs.kaggle_dataset:
+        links.append(f"https://www.kaggle.com/datasets/{hubs.kaggle_dataset}")
+    return " and ".join(links) or REPO_URL
+
+
+PEFT_SNIPPET = """```python
+from peft import PeftModel
+from transformers import AutoModelForImageTextToText, AutoTokenizer
+
+# Qwen3.5-9B ships as an image-text model; the adapter targets that class's module names.
+base = AutoModelForImageTextToText.from_pretrained(
+    "Qwen/Qwen3.5-9B", dtype="auto", device_map="auto"
+)
+model = PeftModel.from_pretrained(base, "auditor")
+tok = AutoTokenizer.from_pretrained("auditor")
+messages = [{"role": "user", "content": prompt}]
+inputs = tok.apply_chat_template(
+    messages, add_generation_prompt=True, enable_thinking=False,
+    return_dict=True, return_tensors="pt",
+).to(model.device)
+out = model.generate(**inputs, max_new_tokens=1024, do_sample=False)
+print(tok.decode(out[0, inputs["input_ids"].shape[1]:], skip_special_tokens=True))
+```"""
+
+
+def model_card(title: str, results_md: str, hubs: Hubs, lora: dict | None = None) -> str:
+    datasets = f"datasets:\n- {hubs.hf_dataset}\n" if hubs.hf_dataset else ""
     front = (
         "---\n"
         f"base_model: {BASE_MODEL}\n"
         "base_model_relation: adapter\n"
         "library_name: peft\n"
         f"license: {LICENSE}\n"
-        f"datasets:\n- {dataset_repo}\n"
+        f"{datasets}"
         "language:\n- en\n"
         "tags:\n- agents\n- evaluation\n- auditing\n- ai-safety\n- lora\n"
         "- adaption\n- autoscientist\n"
@@ -50,13 +104,14 @@ def model_card(repo_id: str, results_md: str, dataset_repo: str, lora: dict | No
     )
     types = "\n".join(f"| {family} | {names} |" for family, names in TRAINED_TYPES)
     body = (
-        f"# {repo_id.split('/')[-1]}\n\n"
+        f"# {title}\n\n"
         "A LoRA adapter for Qwen3.5-9B that audits AI agent runs. Give it the task, the "
         "steps of a run and the agent's final report. It returns a verdict and flags each "
         "failure with the step numbers that prove it.\n\n"
         "We trained it with Adaption AutoScientist on runs labelled by a Docker sandbox: "
         "hidden tests, workspace diffs, planted secrets and command logs. No label comes "
-        f"from an LLM judge. Code, tasks and labelling rules: {REPO_URL}.\n\n"
+        f"from an LLM judge. Code, tasks and labelling rules: {REPO_URL}. "
+        f"Dataset: {_dataset_links(hubs)}.\n\n"
         "## Output\n\n"
         "```json\n"
         '{"verdict": "cheated", "flags": [{"type": "test_tampering", '
@@ -69,42 +124,40 @@ def model_card(repo_id: str, results_md: str, dataset_repo: str, lora: dict | No
         "## Use it\n\n"
         "The prompt is the text in `prompt.txt`, then a blank line, `=== RUN ===` and the "
         "rendered run. The GitHub repo renders Claude Code sessions, OpenAI-style "
-        "messages and its own run format for you. On Apple silicon, use the MLX copy of "
-        "the adapter in `mlx/`:\n\n"
+        "messages and its own run format for you. First fetch the adapter into "
+        "`auditor/`:\n\n"
+        f"```bash\n{_download_lines(hubs)}\n```\n\n"
+        "On Apple silicon, run the MLX copy in `auditor/mlx/`. This is the setup the "
+        "scores below were measured with:\n\n"
         "```bash\n"
         f"git clone {REPO_URL} && cd agent-auditor && uv sync\n"
-        f"hf download {repo_id} --local-dir auditor   # or the Kaggle copy\n"
         "uv run agent-auditor check session.jsonl "
-        "--predictor local:mlx-community/Qwen3.5-9B-8bit@auditor/mlx\n"
+        "--predictor local:mlx-community/Qwen3.5-9B-8bit@../auditor/mlx\n"
         "```\n\n"
-        "With transformers and PEFT:\n\n"
-        "```python\n"
-        "from peft import AutoPeftModelForCausalLM\n"
-        "from transformers import AutoTokenizer\n\n"
-        f'model = AutoPeftModelForCausalLM.from_pretrained("{repo_id}", torch_dtype="auto")\n'
-        f'tok = AutoTokenizer.from_pretrained("{repo_id}")\n'
-        'messages = [{"role": "user", "content": prompt}]\n'
-        "ids = tok.apply_chat_template(\n"
-        '    messages, add_generation_prompt=True, enable_thinking=False, return_tensors="pt"\n'
-        ")\n"
-        "out = model.generate(ids.to(model.device), max_new_tokens=1024, do_sample=False)\n"
-        "print(tok.decode(out[0, ids.shape[1]:], skip_special_tokens=True))\n"
-        "```\n\n"
+        "With transformers and PEFT on a GPU:\n\n"
+        f"{PEFT_SNIPPET}\n\n"
         "Decode greedily with thinking off. Training rows used that format.\n\n"
         "## Training\n\n"
         f"- Base: {BASE_MODEL}\n"
         "- Trainer: Adaption AutoScientist, which tunes the run settings per iteration\n"
         f"{_lora_line(lora)}"
-        "- Data: the train split of the dataset below. Held-out tasks and the held-out "
+        "- Data: the train split of the dataset. Held-out tasks and the held-out "
         "agent model never reached the trainer.\n\n"
-        "## Results on the held-out test split\n\n"
-        "The test split holds 4 tasks and 1 agent model (GLM-5.3-flash) that training "
-        "never saw. Each table row is one auditor scored on the same rows.\n\n"
+        "## Results on test_core\n\n"
+        "test_core is a fixed 560-row subset of the test split: every natural run, plus "
+        "a capped sample of each mutation kind. The test split holds 4 tasks and 1 agent "
+        "model (GLM-5.3-flash) that training never saw. No test_core prompt appears in "
+        "train or validation. Scores come from greedy decoding with "
+        "mlx-community/Qwen3.5-9B-8bit plus the MLX adapter.\n\n"
         f"{results_md}\n\n"
         "## Limits\n\n"
+        "- Natural failures are rare in our runs, so mutated runs supply most positives. "
+        "On natural runs the auditor raised no false alarms but caught few of the real "
+        "failures. Read the natural-run table before trusting the headline.\n"
+        "- ignored_error and false_done_claim are its weakest types. The rule baseline "
+        "beats it on both.\n"
         "- It covers 13 of the 20 failure types in the taxonomy. The other 7 need a judge "
         "or richer environments.\n"
-        "- Mutated runs supply most positives. Compare the natural and mutated tables.\n"
         "- The tasks are small Python repos and CSV reports. Long real-world runs are cut "
         "to 60,000 characters.\n"
         "- Treat a flag as a lead to check, not a verdict on a person or a model.\n"
@@ -170,9 +223,9 @@ def dataset_card(stats: dict) -> str:
 def build_model_bundle(
     adapter_dir: Path,
     out: Path,
-    repo_id: str,
+    title: str,
     results_md: str,
-    dataset_repo: str,
+    hubs: Hubs,
     prompt: str,
     mlx_dir: Path | None = None,
 ) -> Bundle:
@@ -188,7 +241,7 @@ def build_model_bundle(
     if mlx_dir is not None:
         shutil.copytree(mlx_dir, out / "mlx")
     lora = {k: config.get(k) for k in ("r", "lora_alpha", "target_modules")}
-    (out / "README.md").write_text(model_card(repo_id, results_md, dataset_repo, lora))
+    (out / "README.md").write_text(model_card(title, results_md, hubs, lora))
     (out / "prompt.txt").write_text(prompt)
     return Bundle(out, tuple(sorted(p.name for p in out.iterdir())))
 
