@@ -32,3 +32,15 @@ def test_bundles_copy_files_and_write_cards(tmp_path):
     assert "| secret_leak | 2 | 0 | 3 |" in card  # per-type support across splits
     assert "coding-09" in card and "glm-5.3-flash" in card
     assert "\u2014" not in card and "\u2013" not in card
+
+
+def test_kaggle_metadata_is_public_and_carries_the_card_body():
+    from agent_auditor.release.publish import kaggle_dataset_metadata, kaggle_model_metadata
+
+    card = "---\nlicense: apache-2.0\n---\n\n# Title\n\nBody text."
+    data = kaggle_dataset_metadata(card, "Agent Audit Runs", "sub")
+    assert data["isPrivate"] is False and data["description"] == "# Title\n\nBody text."
+    assert data["licenses"] == [{"name": "apache-2.0"}] and data["title"] == "Agent Audit Runs"
+    model = kaggle_model_metadata("me/agent-auditor/transformers/v1", card, "Agent Auditor", "s")
+    assert model["ownerSlug"] == "me" and model["slug"] == "agent-auditor"
+    assert model["isPrivate"] is False and model["description"].startswith("# Title")

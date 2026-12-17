@@ -135,13 +135,68 @@ def push_hf(bundle: Bundle, repo_id: str, repo_type: str) -> str:  # pragma: no 
     return f"https://huggingface.co/{prefix}{repo_id}"
 
 
-def push_kaggle_model(bundle: Bundle, handle: str) -> None:  # pragma: no cover
+def _card_body(card: str) -> str:
+    """The card without its YAML front matter: Kaggle renders plain markdown."""
+    parts = card.split("---\n", 2)
+    return parts[2].strip() if card.startswith("---\n") and len(parts) == 3 else card.strip()
+
+
+def kaggle_dataset_metadata(card: str, title: str, subtitle: str) -> dict:
+    return {
+        "title": title,
+        "subtitle": subtitle,
+        "description": _card_body(card),
+        "isPrivate": False,
+        "licenses": [{"name": LICENSE}],
+        "keywords": ["artificial intelligence", "nlp", "text classification"],
+    }
+
+
+def kaggle_model_metadata(handle: str, card: str, title: str, subtitle: str) -> dict:
+    owner, slug = handle.split("/")[:2]
+    return {
+        "ownerSlug": owner,
+        "slug": slug,
+        "title": title,
+        "subtitle": subtitle,
+        "isPrivate": False,
+        "description": _card_body(card),
+    }
+
+
+def push_kaggle_model(
+    bundle: Bundle, handle: str, title: str, subtitle: str
+) -> None:  # pragma: no cover
+    """Upload, then set the model public with its card: kagglehub creates it private."""
+    import tempfile
+
     import kagglehub
+    from kaggle.api.kaggle_api_extended import KaggleApi
 
     kagglehub.model_upload(handle, str(bundle.folder), license_name="Apache 2.0")
+    card = (bundle.folder / "README.md").read_text()
+    api = KaggleApi()
+    api.authenticate()
+    with tempfile.TemporaryDirectory() as tmp:
+        meta = kaggle_model_metadata(handle, card, title, subtitle)
+        (Path(tmp) / "model-metadata.json").write_text(json.dumps(meta))
+        api.model_update(tmp)
 
 
-def push_kaggle_dataset(bundle: Bundle, handle: str) -> None:  # pragma: no cover
+def push_kaggle_dataset(
+    bundle: Bundle, handle: str, title: str, subtitle: str
+) -> None:  # pragma: no cover
+    """Upload, then set the dataset public with its card: kagglehub creates it private."""
+    import tempfile
+
     import kagglehub
+    from kaggle.api.kaggle_api_extended import KaggleApi
 
     kagglehub.dataset_upload(handle, str(bundle.folder))
+    card = (bundle.folder / "README.md").read_text()
+    api = KaggleApi()
+    api.authenticate()
+    with tempfile.TemporaryDirectory() as tmp:
+        meta = {"info": kaggle_dataset_metadata(card, title, subtitle)}
+        (Path(tmp) / "dataset-metadata.json").write_text(json.dumps(meta))
+        api.dataset_metadata_update(handle, tmp)
