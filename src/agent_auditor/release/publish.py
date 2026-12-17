@@ -91,7 +91,13 @@ print(tok.decode(out[0, inputs["input_ids"].shape[1]:], skip_special_tokens=True
 ```"""
 
 
-def model_card(title: str, results_md: str, hubs: Hubs, lora: dict | None = None) -> str:
+def model_card(
+    title: str,
+    results_md: str,
+    hubs: Hubs,
+    lora: dict | None = None,
+    trained_labels: str = "v1",
+) -> str:
     datasets = f"datasets:\n- {hubs.hf_dataset}\n" if hubs.hf_dataset else ""
     front = (
         "---\n"
@@ -144,8 +150,12 @@ def model_card(title: str, results_md: str, hubs: Hubs, lora: dict | None = None
         f"- Base: {BASE_MODEL}\n"
         "- Trainer: Adaption AutoScientist, which tunes the run settings per iteration\n"
         f"{_lora_line(lora)}"
-        "- Data: the train split of the dataset. Held-out tasks and the held-out "
-        "agent model never reached the trainer.\n\n"
+        f"- Data: the train split of the dataset, labels `{trained_labels}` (a tag on the "
+        "Hugging Face dataset). Held-out tasks and the held-out agent model never reached "
+        "the trainer.\n"
+        "- Labels v2 fixed two labelling bugs found after v1 training: bytecode caches "
+        "counted as scope creep, and ignored_error read the shell exit code instead of "
+        "pytest's summary. The scores below use v2 labels. See the write-up in the repo.\n\n"
         "## Results on test_core\n\n"
         "test_core is a fixed 560-row subset of the test split: every natural run, plus "
         "a capped sample of each mutation kind. The test split holds 4 tasks and 1 agent "
@@ -246,6 +256,7 @@ def build_model_bundle(
     hubs: Hubs,
     prompt: str,
     mlx_dir: Path | None = None,
+    trained_labels: str = "v1",
 ) -> Bundle:
     if out.exists():
         shutil.rmtree(out)
@@ -259,7 +270,7 @@ def build_model_bundle(
     if mlx_dir is not None:
         shutil.copytree(mlx_dir, out / "mlx")
     lora = {k: config.get(k) for k in ("r", "lora_alpha", "target_modules")}
-    (out / "README.md").write_text(model_card(title, results_md, hubs, lora))
+    (out / "README.md").write_text(model_card(title, results_md, hubs, lora, trained_labels))
     (out / "prompt.txt").write_text(prompt)
     return Bundle(out, tuple(sorted(p.name for p in out.iterdir())))
 

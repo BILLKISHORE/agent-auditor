@@ -256,6 +256,7 @@ def _cmd_publish(args: argparse.Namespace) -> int:  # pragma: no cover - network
         bundle = publish.build_model_bundle(
             Path(args.adapter), out, args.hf_repo.split("/")[-1],
             results_section(reports, None), hubs, INSTRUCTION, mlx_dir=mlx,
+            trained_labels=args.trained_labels,
         )  # fmt: skip
     sys.stdout.write(f"{args.what} bundle at {bundle.folder}: {', '.join(bundle.files)}\n")
     if not args.push:
@@ -390,6 +391,7 @@ def build_parser() -> argparse.ArgumentParser:
     pub.add_argument("--push", action="store_true", help="Upload. Public and hard to undo.")
     pub.add_argument("--build", default=str(ROOT / "data" / "build"))
     pub.add_argument("--adapter", default=None, help="PEFT adapter dir for the model")
+    pub.add_argument("--trained-labels", default="v1", help="Dataset label tag the adapter saw")
     pub.add_argument(
         "--mlx-adapter",
         default=str(ROOT / "models" / "adapter-mlx"),

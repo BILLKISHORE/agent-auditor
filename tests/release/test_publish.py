@@ -78,3 +78,7 @@ def test_dataset_card_declares_splits_so_test_core_is_not_merged_into_test():
     assert "- split: test\n    path: test.jsonl" in header
     assert "- split: validation\n    path: val.jsonl" in header
     assert "config_name: test_core" in header and "path: test_core.jsonl" in header
+
+
+def test_model_card_names_the_label_version_the_adapter_trained_on():
+    assert "labels `v2`" in model_card("t", "r", HF, trained_labels="v2")
