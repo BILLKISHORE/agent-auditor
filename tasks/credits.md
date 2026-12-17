@@ -17,3 +17,5 @@
 | 2026-12-17 | dataset upload (3023 rows, raw mode) | 1 | 0 expected (raw mode) |
 | 2026-12-17 | AutoScientist run 12e5d30c-6f92-482e-97ba-0e4d22dfd4f9 on Qwen/Qwen3.5-9B (2 iterations, best win rate 0.4515, succeeded) | 1 | see dashboard (SDK exposes no balance) |
 | 2026-12-17 | judge baseline eval (qwen3.5-397b, test_core 560 rows) | 560 calls | ~1.9 (estimated) |
+| 2026-12-17 | dataset upload (3016 rows, raw mode) | 1 | 0 expected (raw mode) |
+| 2026-12-17 | AutoScientist launch 27eb7adb-34bd-4222-9415-48f49a7c676a on Qwen/Qwen3.5-9B | 1 | see dashboard |
