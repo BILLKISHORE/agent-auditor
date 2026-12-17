@@ -35,3 +35,14 @@ def test_fill_readme_replaces_only_the_marked_block():
     out = fill_readme(readme, results_section({"rules": REPORT}, None))
     assert out.startswith("intro\n<!-- results:start -->\n### Test split")
     assert "old" not in out and out.endswith("<!-- results:end -->\nend")
+
+
+def test_results_section_adds_a_table_for_each_slice_the_reports_have():
+    from agent_auditor.release.cards import results_section
+
+    slices = ("holdout:task", "holdout:model_only", "source:live", "source:mutation")
+    report = {**REPORT, "breakdown": {k: REPORT["breakdown"]["all"] for k in ("all", *slices)}}
+    out = results_section({"rules": report}, None)
+    for heading in ("4 held-out tasks", "held-out agent model", "Natural", "Mutated"):
+        assert heading in out
+    assert "held-out" not in results_section({"rules": REPORT}, None)

@@ -67,10 +67,19 @@ def load_reports(paths: list[Path]) -> dict[str, dict]:
 START, END = "<!-- results:start -->", "<!-- results:end -->"
 
 
+SLICES = (
+    ("holdout:task", "Runs on the 4 held-out tasks"),
+    ("holdout:model_only", "Runs by the held-out agent model on training tasks"),
+    ("source:live", "Natural (live) test runs only"),
+    ("source:mutation", "Mutated test runs only"),
+)
+
+
 def results_section(reports: dict[str, dict], stats: dict | None) -> str:
     parts = ["### Test split, all runs", results_table(reports, "all")]
-    if any("source:live" in r["breakdown"] for r in reports.values()):
-        parts += ["### Natural (live) test runs only", results_table(reports, "source:live")]
+    for key, heading in SLICES:
+        if any(key in r["breakdown"] for r in reports.values()):
+            parts += [f"### {heading}", results_table(reports, key)]
     parts += ["### Per failure type (F1, all test runs)", per_type_table(reports, "all")]
     if stats:
         parts += ["### Label counts", label_counts_table(stats)]
