@@ -9,6 +9,7 @@ for evaluation only; none reach training.
 
 import json
 import re
+import shutil
 from collections.abc import Sequence
 from dataclasses import asdict
 from pathlib import Path
@@ -91,8 +92,9 @@ def build_translated_split(
                 target = (out_runs / translated.run.run_id).resolve()
                 if not target.is_relative_to(root):
                     raise ValueError(f"run id escapes {out_runs}: {translated.run.run_id}")
-                if not target.exists():
-                    save(translated, out_runs)
+                if target.exists():  # derived from the source run, so a rebuild replaces it
+                    shutil.rmtree(target)
+                save(translated, out_runs)
                 handle.write(json.dumps(asdict(example)) + "\n")
                 counts[f"{language}:kept"] = counts.get(f"{language}:kept", 0) + 1
     return counts

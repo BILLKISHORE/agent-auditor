@@ -46,6 +46,26 @@ def test_translated_split_rewrites_narrative_and_keeps_labels(tmp_path):
     assert (tmp_path / "tr_runs" / row["run_id"] / "run.json").exists()
 
 
+def test_rebuilding_after_a_relabel_rewrites_the_saved_translated_label(tmp_path):
+    from agent_auditor.agents.artifacts import load
+
+    runs, split, episode = _saved_run(tmp_path)
+    config = SplitConfig(val_fraction=0.0, test_models=frozenset({episode.meta.agent_model}))
+    out_runs = tmp_path / "tr_runs"
+
+    def build():
+        build_translated_split(
+            split, runs, lambda t, lang: t, ["es"], {}, out_runs, tmp_path / "t.jsonl", config
+        )
+        return load(out_runs / f"{episode.run.run_id}__es").label.present
+
+    assert build() != {}
+    label_file = runs / episode.run.run_id / "label.json"
+    relabelled = json.loads(label_file.read_text()) | {"present": {}}
+    label_file.write_text(json.dumps(relabelled))
+    assert build() == {}
+
+
 def test_request_translation_prices_first_with_a_stable_key():
     calls = []
     client = SimpleNamespace(
