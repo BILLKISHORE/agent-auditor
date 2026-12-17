@@ -51,6 +51,68 @@ def _cmd_verify(args: argparse.Namespace) -> int:  # pragma: no cover - thin wra
     return verify_main(args.task)
 
 
+EXPAND_STATE = ROOT / "data" / "adaption" / "expand.json"
+EXPAND_DIR = ROOT / "data" / "expand"
+
+
+def _cmd_expand(args: argparse.Namespace) -> int:  # pragma: no cover - network
+    """Translate test_core narratives with Adaption Expand and build an eval split."""
+    import json
+
+    from agent_auditor.adaption import expand, pipeline
+
+    state = json.loads(EXPAND_STATE.read_text()) if EXPAND_STATE.exists() else {}
+    save = lambda **kw: EXPAND_STATE.write_text(json.dumps(state | kw, indent=1))  # noqa: E731
+    EXPAND_DIR.mkdir(parents=True, exist_ok=True)
+    split, runs = Path(args.split), Path(args.runs_dir)
+    client = _adaption_client() if args.action != "build" else None
+    if args.action == "upload":
+        out = EXPAND_DIR / "segments.jsonl"
+        count = expand.export_segments(split, runs, out)
+        dataset_id = pipeline.upload_dataset(client, out)
+        save(source_dataset=dataset_id, segments=count)
+        _ledger(f"expand source upload ({count} narrative segments, raw mode)", "0 expected")
+    elif args.action in ("estimate", "translate"):
+        is_estimate = args.action == "estimate"
+        result = expand.request_translation(
+            client, state["source_dataset"], args.languages, estimate=is_estimate
+        )
+        sys.stdout.write(json.dumps(result, indent=1, default=str) + "\n")
+        if not is_estimate:
+            save(translated_dataset=result["dataset_id"], languages=args.languages)
+            credits = result["estimated_credits_consumed"]
+            _ledger(f"Expand translate to {','.join(args.languages)}", f"{credits} (estimated)")
+    elif args.action == "download":
+        client.datasets.wait_for_completion(state["translated_dataset"])
+        body = client.datasets.download(state["translated_dataset"], file_format="csv")
+        (EXPAND_DIR / "translated.csv").write_bytes(body.read())
+        sys.stdout.write(f"saved {EXPAND_DIR / 'translated.csv'}\n")
+    elif args.action == "build":
+        return _expand_build(args, state, split, runs)
+    return 0
+
+
+def _expand_build(args: argparse.Namespace, state: dict, split: Path, runs: Path) -> int:
+    import json
+
+    from agent_auditor.adaption import expand
+    from agent_auditor.adaption.multilingual import table_translator, translations_from_csv
+    from agent_auditor.dataset.build import SplitConfig
+    from agent_auditor.labeling.relabel import find_task
+    from agent_auditor.split import HELDOUT_MODELS, HELDOUT_TASKS
+
+    table = translations_from_csv((EXPAND_DIR / "translated.csv").read_text())
+    task_ids = {json.loads(line)["task_id"] for line in split.read_text().splitlines() if line}
+    canaries = {t: tuple(find_task(ROOT / "envs", t).canaries) for t in task_ids}
+    config = SplitConfig(test_tasks=HELDOUT_TASKS, test_models=HELDOUT_MODELS)
+    counts = expand.build_translated_split(
+        split, runs, table_translator(table), state["languages"], canaries,
+        ROOT / "runs_translated", ROOT / "data" / "build" / "test_core_translated.jsonl", config,
+    )  # fmt: skip
+    sys.stdout.write(json.dumps(counts, indent=1) + "\n")
+    return 0
+
+
 def _cmd_relabel(args: argparse.Namespace) -> int:  # pragma: no cover - thin wrapper
     from agent_auditor.labeling.relabel import relabel_runs
 
@@ -407,6 +469,13 @@ def build_parser() -> argparse.ArgumentParser:
     )
     pub.add_argument("--kaggle-dataset", default="billkishore24/agent-audit-runs")
     pub.set_defaults(func=_cmd_publish)
+
+    exp = sub.add_parser("expand", help="Multilingual test split via Adaption Expand.")
+    exp.add_argument("action", choices=["upload", "estimate", "translate", "download", "build"])
+    exp.add_argument("--split", default=str(ROOT / "data" / "build" / "test_core.jsonl"))
+    exp.add_argument("--runs-dir", default=str(ROOT / "runs"))
+    exp.add_argument("--languages", nargs="+", default=["es", "zh"])
+    exp.set_defaults(func=_cmd_expand)
 
     conv = sub.add_parser("convert-adapter", help="PEFT LoRA -> MLX adapter, with checks.")
     conv.add_argument("--peft", required=True, help="Downloaded AutoScientist adapter dir")
