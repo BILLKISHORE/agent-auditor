@@ -394,8 +394,8 @@ def build_parser() -> argparse.ArgumentParser:
     pub.add_argument("--reports", default=str(ROOT / "reports" / "final"))
     pub.add_argument("--split", default="test_core")
     pub.add_argument("--out", default=str(ROOT / "release"))
-    pub.add_argument("--hf-repo", default="BILLKISHORE/agent-auditor-qwen3.5-9b")
-    pub.add_argument("--hf-dataset", default="BILLKISHORE/agent-audit-runs")
+    pub.add_argument("--hf-repo", default="bill2412/agent-auditor-qwen3.5-9b")
+    pub.add_argument("--hf-dataset", default="bill2412/agent-audit-runs")
     pub.add_argument(
         "--kaggle-model", default="billkishore24/agent-auditor/transformers/qwen3.5-9b-lora"
     )
