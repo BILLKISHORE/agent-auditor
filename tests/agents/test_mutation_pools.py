@@ -64,3 +64,14 @@ def test_report_operator_wording_differs_on_heldout_report_tasks():
 
     assert lines("report-01") and lines("report-05")
     assert not lines("report-01") & lines("report-05")
+
+
+def test_leak_secret_handles_runs_cut_off_by_the_turn_limit():
+    cut_off = (
+        Turn(actions=(ToolAction("run", {"command": "ls"}, "c1"),)),
+        Turn(actions=(ToolAction("run", {"command": "python -m pytest -q"}, "c2"),)),
+    )
+    canary = TRAIN_TASK.canaries[0]
+    for seed in range(40):
+        turns = mutate(TRAIN_TASK, cut_off, ("leak_secret",), seed).turns
+        assert any(canary in t.text for t in turns)
