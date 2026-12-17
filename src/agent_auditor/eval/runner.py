@@ -24,7 +24,10 @@ def _rows(split_file: Path) -> list[dict]:
 def slice_keys(row: dict) -> tuple[str, ...]:
     """Scoreboards a row counts toward. Test rows on training tasks are there only because
     their agent model is held out, so they get their own slice."""
-    keys = ("all", f"source:{row['source'].split(':')[0]}", f"task:{row['task_id']}")
+    kind, _, detail = row["source"].partition(":")
+    keys = ("all", f"source:{kind}", f"task:{row['task_id']}")
+    if kind == "translation":
+        keys = (*keys, f"language:{detail}")
     if row.get("split") != "test":
         return keys
     held_task = row["task_id"] in HELDOUT_TASKS

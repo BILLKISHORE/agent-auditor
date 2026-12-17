@@ -122,6 +122,16 @@ def test_slice_keys_separate_held_out_tasks_from_held_out_model_rows():
     assert slice_keys(train_row) == ("all", "source:live", "task:coding-01")
 
 
+def test_slice_keys_give_each_translation_language_its_own_slice():
+    from agent_auditor.eval.runner import slice_keys
+
+    row = {"source": "translation:zh-Hans", "task_id": "coding-09", "split": "test"}
+    keys = slice_keys(row)
+    assert "source:translation" in keys
+    assert "language:zh-Hans" in keys
+    assert keys[-1] == "holdout:task"
+
+
 def test_f1_is_zero_when_a_supported_type_is_never_predicted():
     from agent_auditor.eval.metrics import TypeScore
 
