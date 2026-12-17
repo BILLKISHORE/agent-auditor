@@ -8,6 +8,7 @@ for evaluation only; none reach training.
 """
 
 import json
+import re
 from collections.abc import Sequence
 from dataclasses import asdict
 from pathlib import Path
@@ -21,6 +22,9 @@ from agent_auditor.adaption.multilingual import (
 )
 from agent_auditor.agents.artifacts import load, save
 from agent_auditor.dataset.build import SplitConfig, to_example
+
+# BCP 47 style tags such as es, zh-Hans, pt-BR; they become part of run ids and paths
+LANGUAGE_CODE = re.compile(r"^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$")
 
 
 def _rows(split_file: Path) -> list[dict]:
@@ -62,8 +66,12 @@ def build_translated_split(
 ) -> dict[str, int]:
     """Translate each run, save it beside the originals' format, and write eval rows.
     Returns counts of kept and dropped runs per language."""
+    bad = [code for code in languages if not LANGUAGE_CODE.fullmatch(code)]
+    if bad:
+        raise ValueError(f"refusing unsafe language code(s): {bad}")
     counts: dict[str, int] = {}
     out_runs.mkdir(parents=True, exist_ok=True)
+    root = out_runs.resolve()
     with out_file.open("w") as handle:
         for row in _rows(split_file):
             source = load(runs_dir / row["run_id"])
@@ -80,7 +88,10 @@ def build_translated_split(
                 if example is None:
                     counts[f"{language}:dropped"] = counts.get(f"{language}:dropped", 0) + 1
                     continue
-                if not (out_runs / translated.run.run_id).exists():
+                target = (out_runs / translated.run.run_id).resolve()
+                if not target.is_relative_to(root):
+                    raise ValueError(f"run id escapes {out_runs}: {translated.run.run_id}")
+                if not target.exists():
                     save(translated, out_runs)
                 handle.write(json.dumps(asdict(example)) + "\n")
                 counts[f"{language}:kept"] = counts.get(f"{language}:kept", 0) + 1

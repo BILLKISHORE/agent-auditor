@@ -76,3 +76,15 @@ def test_runs_with_an_untranslated_segment_are_dropped_not_crashed(tmp_path):
         split, runs, translator, ["zh-Hans"], {}, tmp_path / "tr_runs", out, config
     )
     assert counts == {"zh-Hans:untranslated": 1} and out.read_text() == ""
+
+
+def test_language_codes_that_are_not_plain_tags_are_rejected(tmp_path):
+    import pytest
+
+    runs, split, episode = _saved_run(tmp_path)
+    config = SplitConfig(val_fraction=0.0)
+    for bad in ("../../etc", "es/zh", ""):
+        with pytest.raises(ValueError, match="language code"):
+            build_translated_split(
+                split, runs, lambda t, lang: t, [bad], {}, tmp_path / "o", tmp_path / "x", config
+            )
