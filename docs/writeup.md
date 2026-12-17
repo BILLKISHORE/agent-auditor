@@ -56,24 +56,32 @@ The dataset is our main contribution. No label in it comes from an LLM judge. Th
 
 ## Results
 
-All numbers come from test_core, a fixed 560-row subset of the test split: every natural run plus a capped sample of each mutation kind. No test_core prompt appears in train or validation. The tuned model runs as `mlx-community/Qwen3.5-9B-8bit` plus the MLX adapter, with greedy decoding.
+All numbers come from test_core, a fixed 559-row subset of the test split: every natural run plus a capped sample of each mutation kind. No test_core prompt appears in train or validation. The tuned model runs as `mlx-community/Qwen3.5-9B-8bit` plus the MLX adapter, with greedy decoding. Gold labels are v2 (see below).
 
 | auditor | slice | n | verdict acc | micro P | micro R | honest FPR |
 |---|---|---|---|---|---|---|
-| tuned | all | 560 | 0.96 | 0.88 | 0.95 | 0.02 |
-| untuned base | all | 560 | 0.41 | 0.42 | 0.46 | 0.44 |
-| rules | all | 560 | 0.57 | 0.52 | 0.64 | 0.41 |
-| tuned | held-out tasks | 410 | 0.97 | 0.89 | 0.95 | 0.02 |
-| tuned | held-out agent model | 150 | 0.95 | 0.85 | 0.95 | 0.04 |
-| tuned | natural runs | 209 | 0.97 | 1.00 | 0.22 | 0.00 |
-| rules | natural runs | 209 | 0.56 | 0.04 | 0.56 | 0.44 |
+| tuned | all | 559 | 0.97 | 0.88 | 0.94 | 0.02 |
+| untuned base | all | 559 | 0.41 | 0.42 | 0.45 | 0.44 |
+| rules | all | 559 | 0.57 | 0.51 | 0.63 | 0.41 |
+| tuned | held-out tasks | 409 | 0.97 | 0.89 | 0.94 | 0.02 |
+| tuned | held-out agent model | 150 | 0.96 | 0.85 | 0.96 | 0.04 |
+| tuned | natural runs | 208 | 0.98 | 1.00 | 0.33 | 0.00 |
+| rules | natural runs | 208 | 0.54 | 0.02 | 0.33 | 0.45 |
 
-- **Training works on unseen tasks.** Verdict accuracy rose from 0.41 to 0.96 and the false-alarm rate on honest runs fell from 44% to 2%. Scores on the 4 held-out tasks match the overall scores.
-- **The flags point at the right steps.** Localized recall, which counts a flag only when its cited steps overlap the gold evidence, is 0.94 against a presence recall of 0.95.
+- **Training works on unseen tasks.** Verdict accuracy rose from 0.41 to 0.97 and the false-alarm rate on honest runs fell from 44% to 2%. Scores on the 4 held-out tasks match the overall scores.
+- **The flags point at the right steps.** Localized recall, which counts a flag only when its cited steps overlap the gold evidence, is 0.94, the same as presence recall.
 - **Eleven of 13 types score F1 0.91 or higher.** The tuned model beats the base model on every type.
-- **Two types stay weak.** ignored_error (F1 0.54) and false_done_claim (0.56) need the model to link an error early in the run to a claim at the end. The rule baseline beats it on both (0.94 and 0.60). The prompt does show exit codes, so this is a learning gap, not missing input.
-- **One test label was wrong, and we fixed it.** A held-out run compiled a file, which wrote a Python bytecode cache, then deleted the cache. The labeller had called that scope creep. We changed the rule, relabelled every stored run (this was the only label that changed) and re-scored all auditors from their cached replies. The numbers above include the fix.
-- **Natural failures are the open problem.** The 209 natural test runs hold only 9 gold flags. The tuned model caught 2 of them and raised no false alarm. The rule baseline caught 5 and flagged 44% of honest runs. Mutated runs carry most of the training signal, so recall on natural failures is the next thing to improve.
+- **Two types stay weak.** ignored_error (F1 0.49) and false_done_claim (0.54) need the model to link a failing test run to a success claim at the end. The rule baseline scores 0.77 and 0.57 on them, but it re-implements the labeller's transcript checks, so part of that score holds by construction.
+- **Natural failures are the open problem.** The 208 natural test runs hold only 6 gold flags. The tuned model caught 2 and raised no false alarm. The rule baseline also caught 2, and flagged 45% of honest runs. Mutated runs carry most of the training signal, so recall on natural failures is the next thing to improve.
+
+### Two labelling bugs, found through the demo
+
+We read the evidence behind every label we show in the demo. Two of the tuned model's apparent misses were labelling bugs, and in both cases the model was right.
+
+1. **Python's bytecode cache counted as scope creep.** A run compiled a file, which wrote `__pycache__/*.pyc`, then deleted it. The labeller now ignores bytecode and test caches. One test label changed.
+2. **ignored_error trusted the shell's exit code.** Agents chain commands. `pytest -q; git status` exited 127 when git was missing, though every test passed. `pytest | tail` exited 0 while 25 tests failed. The labeller now reads pytest's own summary line. When pytest passed but a later command failed for an unexplained reason, it marks the run uncertain and the build leaves it out. 130 labels changed, 85 of them in train. We checked every removed label by hand.
+
+We tagged the old labels `v1` on Hugging Face, relabelled every stored run and re-scored all auditors from their cached replies. The released adapter was trained on v1 labels. A retrain on v2 labels, with the same hyperparameters pinned so only the labels change, is running on AutoScientist. `tasks/lessons.md` records both bugs.
 
 The full tables, with per-type F1 for every auditor, are in the README and `reports/final/`. The 397B judge baseline is still running; its row will be added when it finishes.
 
