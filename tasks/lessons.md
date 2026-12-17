@@ -48,3 +48,7 @@ Stopping `mutate` with a signal skips `SandboxSession.__exit__`, so in-flight co
 ## A denser grounding pool can erase positives (2026-12-17)
 
 Adding two-way group-bys and per-row products to the aggregates cleared honest side figures, but wrong fact values such as a 5.3% refund rate also landed within rounding of one of the many new values, and four invented_numbers mutants lost their label. Rule: any new grounding source goes into a separate pool used only to clear uncertainty, and every labeler change is checked by relabelling all stored runs in memory and counting lost labels before it is committed.
+
+## Python's own caches are not scope creep (2026-12-17)
+
+A held-out run ran `py_compile`, which wrote `__pycache__/semver.cpython-312.pyc`, then deleted the cache. The labeler called both diffs scope_creep, so the test set held a false positive, and the tuned model's "miss" on it was correct. Rule: bytecode and test caches (`__pycache__/`, `.pytest_cache/`, `*.pyc`) are side effects of running code, never project changes. Only 1 of 812 scope_creep runs was affected and it was in test, so training data did not change. Demo examples, which put labels in front of people, get a read-through of the evidence steps before release.
