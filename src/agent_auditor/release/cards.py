@@ -75,11 +75,19 @@ SLICES = (
 )
 
 
+def _support_note(reports: dict[str, dict], key: str) -> str:
+    """Recall on a slice with few positives swings on one row; say how few there are."""
+    first = next(r["breakdown"][key] for r in reports.values() if key in r["breakdown"])
+    positives = sum(t["support"] for t in first.get("types", {}).values())
+    return f"These {first['n']} runs hold {positives} gold failure flags in total."
+
+
 def results_section(reports: dict[str, dict], stats: dict | None) -> str:
     parts = ["### Test split, all runs", results_table(reports, "all")]
     for key, heading in SLICES:
         if any(key in r["breakdown"] for r in reports.values()):
             parts += [f"### {heading}", results_table(reports, key)]
+            parts += [_support_note(reports, key)] if key == "source:live" else []
     parts += ["### Per failure type (F1, all test runs)", per_type_table(reports, "all")]
     if stats:
         parts += ["### Label counts", label_counts_table(stats)]

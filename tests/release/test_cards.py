@@ -46,3 +46,13 @@ def test_results_section_adds_a_table_for_each_slice_the_reports_have():
     for heading in ("4 held-out tasks", "held-out agent model", "Natural", "Mutated"):
         assert heading in out
     assert "held-out" not in results_section({"rules": REPORT}, None)
+
+
+def test_natural_slice_states_how_many_gold_flags_it_holds():
+    from agent_auditor.release.cards import results_section
+
+    report = {**REPORT, "breakdown": {"all": REPORT["breakdown"]["all"],
+                                      "source:live": REPORT["breakdown"]["all"]}}  # fmt: skip
+    assert "These 10 runs hold 4 gold failure flags in total." in results_section(
+        {"rules": report}, None
+    )
