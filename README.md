@@ -130,7 +130,7 @@ uv run agent-auditor eval --split data/build/test.jsonl --predictor rules
 uv run agent-auditor adaption upload && uv run agent-auditor adaption train --yes
 ```
 
-`tasks/credits.md` logs every Adaption credit we spent. `tasks/lessons.md` records each labeling mistake we found and fixed, including the false positives that live runs exposed.
+`docs/visualize/` holds the Adaption Visualize charts of the training split. `tasks/credits.md` logs every Adaption credit we spent. `tasks/lessons.md` records each labeling mistake we found and fixed, including the false positives that live runs exposed.
 
 ## Layout
 

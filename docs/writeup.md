@@ -89,7 +89,7 @@ The full tables, with per-type F1 for every auditor, are in the README and `repo
 
 - **Adaption-hosted models** generated every agent run (about 6 credits in total).
 - **AutoScientist** trained the auditor on the 3,023-row train split, uploaded in raw mode as prompt and completion columns. It ran 2 iterations and returned a LoRA (rank 32, alpha 64, on every attention and MLP projection) trained for 3 epochs. Its own win-rate check scored the best iteration at 0.45. Our held-out test split never left the machine, so it could not see those rows.
-- **Visualize** showed the verdict mix, failure-type support and prompt lengths (screenshots in the repo).
+- **Visualize** charted the train split from four plain-language questions: the verdict mix, failure-type support, prompt length, and median length per verdict (to check that length does not give the answer away). Every count matches our build stats. Charts: `docs/visualize/`.
 
 ## Use it
 
