@@ -245,9 +245,16 @@ def _cmd_publish(args: argparse.Namespace) -> int:  # pragma: no cover - network
 
         reports = load_reports(sorted(Path(args.reports).glob(f"*__{args.split}.json")))
         mlx = Path(args.mlx_adapter) if args.mlx_adapter else None
+        on_hf, on_kaggle = "hf" in args.to, "kaggle" in args.to
+        hubs = publish.Hubs(
+            hf_model=args.hf_repo if on_hf else None,
+            hf_dataset=args.hf_dataset if on_hf else None,
+            kaggle_model=args.kaggle_model if on_kaggle else None,
+            kaggle_dataset=args.kaggle_dataset if on_kaggle else None,
+        )
         bundle = publish.build_model_bundle(
-            Path(args.adapter), out, args.hf_repo, results_section(reports, None),
-            args.hf_dataset, INSTRUCTION, mlx_dir=mlx,
+            Path(args.adapter), out, args.hf_repo.split("/")[-1],
+            results_section(reports, None), hubs, INSTRUCTION, mlx_dir=mlx,
         )  # fmt: skip
     sys.stdout.write(f"{args.what} bundle at {bundle.folder}: {', '.join(bundle.files)}\n")
     if not args.push:
