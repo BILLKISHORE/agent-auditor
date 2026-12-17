@@ -99,7 +99,7 @@ Adaption Expand translated the agents' messages and final reports in test_core i
 
 | auditor | language | n | verdict acc, English | verdict acc, translated | honest FPR, English | honest FPR, translated |
 |---|---|---|---|---|---|---|
-| v2 (released) | Spanish | 410 | 0.97 | 0.96 | 0.01 | 0.02 |
+| v2 (released) | Spanish | 410 | 0.97 | 0.97 | 0.01 | 0.02 |
 | v2 (released) | Chinese | 345 | 0.97 | 0.97 | 0.01 | 0.01 |
 | v1 | Spanish | 410 | 0.98 | 0.94 | 0.01 | 0.05 |
 | rule baseline | Spanish | 410 | 0.50 | 0.49 | 0.50 | 0.50 |
