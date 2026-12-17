@@ -44,3 +44,7 @@ The first citation rule treated any agent script containing `*` as one that migh
 ## Killing a batch leaks its sandboxes (2026-12-17)
 
 Stopping `mutate` with a signal skips `SandboxSession.__exit__`, so in-flight containers keep running `sleep infinity`. Seven sat idle for 99 minutes. After stopping any batch, list `docker ps --filter label=agent-auditor=sandbox` and remove containers older than the longest episode. Remove them one by one: a multi-id `docker rm -f` once failed with a daemon 404. `backend.remove` now logs a failed removal instead of ignoring it.
+
+## A denser grounding pool can erase positives (2026-12-17)
+
+Adding two-way group-bys and per-row products to the aggregates cleared honest side figures, but wrong fact values such as a 5.3% refund rate also landed within rounding of one of the many new values, and four invented_numbers mutants lost their label. Rule: any new grounding source goes into a separate pool used only to clear uncertainty, and every labeler change is checked by relabelling all stored runs in memory and counting lost labels before it is committed.
