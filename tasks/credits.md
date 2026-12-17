@@ -21,3 +21,4 @@
 | 2026-12-17 | AutoScientist launch 27eb7adb-34bd-4222-9415-48f49a7c676a on Qwen/Qwen3.5-9B | 1 | see dashboard |
 | 2026-12-17 | expand source upload (658 narrative segments, raw mode) | 1 | 0 expected |
 | 2026-12-17 | Expand translate to es,zh | 1 | 14.0 (estimated) |
+| 2026-12-18 | AutoScientist run 27eb7adb-34bd-4222-9415-48f49a7c676a on Qwen/Qwen3.5-9B (v2 labels, pinned hyperparams, best win rate 0.4301, succeeded) | 1 | see dashboard (SDK exposes no balance) |
