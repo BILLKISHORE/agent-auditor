@@ -59,8 +59,18 @@ def recommend(client: Any, dataset_id: str, model: str) -> dict:
     return response.to_dict()
 
 
+def pinned_hyperparams(client: Any, experiment_id: str) -> dict:
+    """The winning settings of an earlier run, so a retrain changes only the data."""
+    best = client.autoscientist.get(experiment_id).to_dict().get("best_hyperparams") or {}
+    return {k: v for k, v in best.items() if v is not None}
+
+
 def launch(
-    client: Any, dataset_id: str, model: str, max_iterations: int | None = None
+    client: Any,
+    dataset_id: str,
+    model: str,
+    max_iterations: int | None = None,
+    hyperparams: dict | None = None,
 ) -> TrainingRun:
     kwargs: dict[str, Any] = {
         "dataset_id": dataset_id,
@@ -75,6 +85,8 @@ def launch(
     }
     if max_iterations is not None:
         kwargs["max_iterations"] = max_iterations
+    if hyperparams:
+        kwargs["hyperparams"] = hyperparams
     run = client.autoscientist.create(**kwargs)
     log.info("launched AutoScientist %s on %s", run.id, model)
     return TrainingRun(dataset_id=dataset_id, experiment_id=run.id, model=model)

@@ -96,3 +96,22 @@ def test_download_extracts_a_zstd_compressed_adapter(tmp_path):
     packed = zstandard.ZstdCompressor().compress(_tar({"adapter_config.json": b"{}"}))
     out = download(FakeClient(packed), "exp1", tmp_path)
     assert (out / "adapter_config.json").read_bytes() == b"{}"
+
+
+def test_launch_can_pin_the_hyperparameters_of_an_earlier_run():
+    from agent_auditor.adaption.pipeline import pinned_hyperparams
+
+    earlier = {"best_hyperparams": {"lora_r": 32.0, "batch_size": "max", "warm": None}}
+    client = FakeClient()
+    client.autoscientist.get = lambda experiment_id: _Obj(to_dict=lambda: earlier)
+    pinned = pinned_hyperparams(client, "exp0")
+    assert pinned == {"lora_r": 32.0, "batch_size": "max"}
+    launch(client, "ds2", "Qwen/Qwen3.5-9B", max_iterations=1, hyperparams=pinned)
+    kwargs = client.created[0][1]
+    assert kwargs["hyperparams"] == pinned and kwargs["max_iterations"] == 1
+
+
+def test_launch_leaves_hyperparameters_to_autoscientist_by_default():
+    client = FakeClient()
+    launch(client, "ds1", "Qwen/Qwen3.5-9B")
+    assert "hyperparams" not in client.created[0][1]

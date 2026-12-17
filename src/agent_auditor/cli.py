@@ -195,7 +195,8 @@ def _cmd_adaption(args: argparse.Namespace) -> int:  # pragma: no cover - networ
         if not args.yes:
             sys.stderr.write("training spends credits; rerun with --yes to launch\n")
             return 2
-        run = pipeline.launch(client, state["dataset_id"], args.model, args.max_iterations)
+        pinned = pipeline.pinned_hyperparams(client, args.pin_from) if args.pin_from else None
+        run = pipeline.launch(client, state["dataset_id"], args.model, args.max_iterations, pinned)
         _save_state(experiment_id=run.experiment_id, model=args.model)
         _ledger(f"AutoScientist launch {run.experiment_id} on {args.model}", "see dashboard")
         sys.stdout.write(f"experiment {run.experiment_id}\n")
@@ -371,6 +372,9 @@ def build_parser() -> argparse.ArgumentParser:
     adaption.add_argument("--model", default="Qwen/Qwen3.5-9B")
     adaption.add_argument("--max-iterations", type=int, default=None)
     adaption.add_argument("--dest", default=str(ROOT / "models"))
+    adaption.add_argument(
+        "--pin-from", default=None, help="Reuse the winning hyperparams of this experiment id"
+    )
     adaption.add_argument("--yes", action="store_true", help="Confirm a paid training launch.")
     adaption.set_defaults(func=_cmd_adaption)
 
