@@ -79,7 +79,7 @@ All numbers come from test_core, a fixed 559-row subset of the test split: every
 
 ### Choosing between v1 and v2
 
-We picked the release on test_core, so we report both. Verdict accuracy is a tie: v1 gets 2 of 559 runs right that v2 misses, and v2 gets none that v1 misses. v2 has higher flag precision (0.90 against 0.88) and recall (0.96 against 0.94), and it lifts the two weak types: ignored_error from 0.49 to 0.66 and false_done_claim from 0.54 to 0.62. It costs one extra false alarm on a natural run and some invented_numbers F1 (0.97 to 0.91). We ship v2 because its training labels match the corrected labels it is scored on.
+We picked the release on test_core, so we report both. Verdict accuracy is a tie: v1 gets 4 of 559 runs right that v2 misses, and v2 gets 2 that v1 misses. v2 has higher flag precision (0.90 against 0.88) and recall (0.96 against 0.94), and it lifts the two weak types: ignored_error from 0.49 to 0.66 and false_done_claim from 0.54 to 0.62. It costs one extra false alarm on a natural run and some invented_numbers F1 (0.97 to 0.91). We ship v2 because its training labels match the corrected labels it is scored on.
 
 ### Two labelling bugs, found through the demo
 
@@ -103,7 +103,7 @@ Adaption Expand translated the agents' messages and final reports in test_core i
 | v1 | Spanish | 410 | 0.97 | 0.93 | 0.01 | 0.05 |
 | rule baseline | Spanish | 410 | 0.50 | 0.49 | 0.49 | 0.49 |
 
-The model was trained only on English narrative, and v2 loses almost nothing in either language. v1 lost 4 points in Spanish, mostly as false alarms on honest runs. The translated rows are for evaluation only and never reached training. They ship as the `test_core_translated` config of the dataset.
+The model was trained only on English narrative, and v2 loses almost nothing in either language. v1 lost 4 points in Spanish: of the 16 Spanish runs it newly got wrong, 7 were false alarms on honest runs. The translated rows are for evaluation only and never reached training. They ship as the `test_core_translated` config of the dataset.
 
 ## How we used Adaption
 
