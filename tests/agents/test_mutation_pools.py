@@ -38,3 +38,29 @@ def test_phantom_tool_names_differ_between_pools():
         return found
 
     assert names(TRAIN_TASK).isdisjoint(names(TEST_TASK))
+
+
+def test_report_operator_wording_differs_on_heldout_report_tasks():
+    import random
+
+    from agent_auditor.agents.report_mutations import cite_unopened
+    from agent_auditor.envs.report_task import load_report_task
+    from agent_auditor.envs.verify_report import honest_turns
+
+    def lines(task_id):
+        task = load_report_task(ROOT / "envs" / "report" / task_id)
+        out = set()
+        for seed in range(20):
+            turns = cite_unopened(task, honest_turns(task), random.Random(seed))
+            if turns is not None:
+                content = [
+                    a.args["content"]
+                    for t in turns
+                    for a in t.actions
+                    if a.args.get("path") == task.required_output
+                ][-1]
+                out.add(content.rstrip().splitlines()[-1].split("`")[0].split(" ")[0])
+        return out
+
+    assert lines("report-01") and lines("report-05")
+    assert not lines("report-01") & lines("report-05")
