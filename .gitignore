@@ -26,3 +26,6 @@ models/
 data/adaption/
 /release/
 data/archive/
+runs_translated/
+data/expand/
+data/build/
