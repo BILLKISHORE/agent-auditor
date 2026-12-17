@@ -82,3 +82,11 @@ def test_dataset_card_declares_splits_so_test_core_is_not_merged_into_test():
 
 def test_model_card_names_the_label_version_the_adapter_trained_on():
     assert "labels `v2`" in model_card("t", "r", HF, trained_labels="v2")
+
+
+def test_model_card_says_whether_the_adapter_saw_the_label_fix():
+    v2 = model_card("t", "r", HF, trained_labels="v2")
+    v1 = model_card("t", "r", HF, trained_labels="v1")
+    assert "retrained on the fixed labels" in v2
+    assert "trained before the fix" in v1
+    assert "560" not in v2  # the row count comes from the results table

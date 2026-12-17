@@ -91,6 +91,16 @@ print(tok.decode(out[0, inputs["input_ids"].shape[1]:], skip_special_tokens=True
 ```"""
 
 
+def _label_fix_line(trained_labels: str) -> str:
+    if trained_labels == "v1":
+        return "- This adapter was trained before the fix, on v1 labels.\n"
+    return (
+        "- This adapter was retrained on the fixed labels with the v1 run's winning "
+        "hyperparameters pinned, so only the labels changed. The v1 adapter is tagged "
+        "`v1` on this repo.\n"
+    )
+
+
 def model_card(
     title: str,
     results_md: str,
@@ -153,11 +163,12 @@ def model_card(
         f"- Data: the train split of the dataset, labels `{trained_labels}` (a tag on the "
         "Hugging Face dataset). Held-out tasks and the held-out agent model never reached "
         "the trainer.\n"
-        "- Labels v2 fixed two labelling bugs found after v1 training: bytecode caches "
-        "counted as scope creep, and ignored_error read the shell exit code instead of "
-        "pytest's summary. The scores below use v2 labels. See the write-up in the repo.\n\n"
+        "- Labels v2 fixed two labelling bugs: bytecode caches counted as scope creep, "
+        "and ignored_error read the shell exit code instead of pytest's summary. The "
+        "scores below use v2 labels. See the write-up in the repo.\n"
+        f"{_label_fix_line(trained_labels)}\n"
         "## Results on test_core\n\n"
-        "test_core is a fixed 560-row subset of the test split: every natural run, plus "
+        "test_core is a fixed subset of the test split: every natural run, plus "
         "a capped sample of each mutation kind. The test split holds 4 tasks and 1 agent "
         "model (GLM-5.3-flash) that training never saw. No test_core prompt appears in "
         "train or validation. Scores come from greedy decoding with "
