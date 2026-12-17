@@ -97,7 +97,7 @@ The full tables, with per-type F1 for every auditor, are in the README and `repo
 uv run agent-auditor check path/to/session.jsonl --predictor local:<model>@<adapter>
 ```
 
-There is also a Gradio Space: paste a trace and see the flags with their evidence steps.
+The repo also has a Gradio demo (`cd space && uv run --with gradio python app.py`). Pick a held-out example to compare the tuned auditor's recorded audit, the rule baseline and the sandbox's ground truth, or paste your own trace.
 
 ## Limits
 
