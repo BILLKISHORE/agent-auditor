@@ -93,3 +93,11 @@ def test_model_card_says_whether_the_adapter_saw_the_label_fix():
     assert "retrained on the fixed labels" in v2
     assert "trained before the fix" in v1
     assert "560" not in v2  # the row count comes from the results table
+
+
+def test_cards_say_which_label_version_the_scores_use():
+    from agent_auditor.release.publish import dataset_card
+
+    assert "use v3 labels" in model_card("t", "r", HF, trained_labels="v2")
+    card = dataset_card({"rows": {}, "config": {}})
+    assert "## Label versions" in card and "`main` holds the latest" in card
