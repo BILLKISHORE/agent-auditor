@@ -33,7 +33,7 @@ def test_fill_readme_replaces_only_the_marked_block():
 
     readme = "intro\n<!-- results:start -->\nold\n<!-- results:end -->\nend"
     out = fill_readme(readme, results_section({"rules": REPORT}, None))
-    assert out.startswith("intro\n<!-- results:start -->\n### Test split")
+    assert out.startswith("intro\n<!-- results:start -->\n### test_core")
     assert "old" not in out and out.endswith("<!-- results:end -->\nend")
 
 

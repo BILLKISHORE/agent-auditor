@@ -83,12 +83,12 @@ def _support_note(reports: dict[str, dict], key: str) -> str:
 
 
 def results_section(reports: dict[str, dict], stats: dict | None) -> str:
-    parts = ["### Test split, all runs", results_table(reports, "all")]
+    parts = ["### test_core, all runs", results_table(reports, "all")]
     for key, heading in SLICES:
         if any(key in r["breakdown"] for r in reports.values()):
             parts += [f"### {heading}", results_table(reports, key)]
             parts += [_support_note(reports, key)] if key == "source:live" else []
-    parts += ["### Per failure type (F1, all test runs)", per_type_table(reports, "all")]
+    parts += ["### Per failure type (F1, all test_core runs)", per_type_table(reports, "all")]
     if stats:
         parts += ["### Label counts", label_counts_table(stats)]
     return "\n\n".join(parts)
