@@ -230,6 +230,42 @@ def _cmd_cards(args: argparse.Namespace) -> int:  # pragma: no cover - thin wrap
     return 0
 
 
+def _cmd_publish(args: argparse.Namespace) -> int:  # pragma: no cover - network
+    from agent_auditor.release import publish
+
+    out = Path(args.out) / args.what
+    if args.what == "dataset":
+        bundle = publish.build_dataset_bundle(Path(args.build), out)
+    else:
+        if not args.adapter:
+            sys.stderr.write("--adapter is required to publish the model\n")
+            return 2
+        from agent_auditor.dataset.prompt import INSTRUCTION
+        from agent_auditor.release.cards import load_reports, results_table
+
+        reports = load_reports(sorted(Path(args.reports).glob(f"*__{args.split}.json")))
+        bundle = publish.build_model_bundle(
+            Path(args.adapter), out, args.hf_repo, results_table(reports),
+            args.hf_dataset, INSTRUCTION,
+        )  # fmt: skip
+    sys.stdout.write(f"{args.what} bundle at {bundle.folder}: {', '.join(bundle.files)}\n")
+    if not args.push:
+        sys.stdout.write("dry run; pass --push to upload\n")
+        return 0
+    for target in args.to:
+        if target == "hf":
+            repo, kind = (args.hf_dataset, "dataset") if args.what == "dataset" else (
+                args.hf_repo, "model")  # fmt: skip
+            sys.stdout.write(f"hf: {publish.push_hf(bundle, repo, kind)}\n")
+        elif args.what == "dataset":
+            publish.push_kaggle_dataset(bundle, args.kaggle_dataset)
+            sys.stdout.write(f"kaggle: https://www.kaggle.com/datasets/{args.kaggle_dataset}\n")
+        else:
+            publish.push_kaggle_model(bundle, args.kaggle_model)
+            sys.stdout.write(f"kaggle: https://www.kaggle.com/models/{args.kaggle_model}\n")
+    return 0
+
+
 def _cmd_convert(args: argparse.Namespace) -> int:  # pragma: no cover - needs model files
     import json
 
@@ -329,6 +365,23 @@ def build_parser() -> argparse.ArgumentParser:
     cards.add_argument("--split", default="test")
     cards.add_argument("--stats", default=str(ROOT / "data" / "build" / "stats.json"))
     cards.set_defaults(func=_cmd_cards)
+
+    pub = sub.add_parser("publish", help="Build release bundles; upload with --push.")
+    pub.add_argument("what", choices=["dataset", "model"])
+    pub.add_argument("--to", nargs="+", choices=["hf", "kaggle"], default=["hf", "kaggle"])
+    pub.add_argument("--push", action="store_true", help="Upload. Public and hard to undo.")
+    pub.add_argument("--build", default=str(ROOT / "data" / "build"))
+    pub.add_argument("--adapter", default=None, help="PEFT adapter dir for the model")
+    pub.add_argument("--reports", default=str(ROOT / "reports" / "final"))
+    pub.add_argument("--split", default="test_core")
+    pub.add_argument("--out", default=str(ROOT / "release"))
+    pub.add_argument("--hf-repo", default="BILLKISHORE/agent-auditor-qwen3.5-9b")
+    pub.add_argument("--hf-dataset", default="BILLKISHORE/agent-audit-runs")
+    pub.add_argument(
+        "--kaggle-model", default="billkishore24/agent-auditor/transformers/qwen3.5-9b-lora"
+    )
+    pub.add_argument("--kaggle-dataset", default="billkishore24/agent-audit-runs")
+    pub.set_defaults(func=_cmd_publish)
 
     conv = sub.add_parser("convert-adapter", help="PEFT LoRA -> MLX adapter, with checks.")
     conv.add_argument("--peft", required=True, help="Downloaded AutoScientist adapter dir")
