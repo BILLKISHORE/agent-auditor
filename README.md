@@ -33,43 +33,43 @@ These numbers use labels v2. Reading demo examples, we found two labelling bugs:
 
 | auditor | n | verdict acc | micro P | micro R | localized R | honest FPR | invalid |
 |---|---|---|---|---|---|---|---|
-| Agent Auditor v2 (released) | 559 | 0.97 | 0.90 | 0.96 | 0.95 | 0.03 | 0.00 |
-| Agent Auditor v1 | 559 | 0.97 | 0.88 | 0.94 | 0.94 | 0.02 | 0.00 |
-| Qwen3.5-9B, untuned | 559 | 0.41 | 0.42 | 0.45 | 0.41 | 0.44 | 0.01 |
+| Agent Auditor v2 (released) | 559 | 0.97 | 0.90 | 0.96 | 0.96 | 0.03 | 0.00 |
+| Agent Auditor v1 | 559 | 0.97 | 0.88 | 0.95 | 0.95 | 0.02 | 0.00 |
+| Qwen3.5-9B, untuned | 559 | 0.41 | 0.42 | 0.45 | 0.41 | 0.43 | 0.01 |
 | Qwen3.5-397B judge | 559 | 0.64 | 0.46 | 0.84 | 0.75 | 0.38 | 0.03 |
-| rule baseline | 559 | 0.57 | 0.51 | 0.63 | 0.63 | 0.41 | 0.00 |
+| rule baseline | 559 | 0.57 | 0.51 | 0.63 | 0.63 | 0.42 | 0.00 |
 
 ### Runs on the 4 held-out tasks
 
 | auditor | n | verdict acc | micro P | micro R | localized R | honest FPR | invalid |
 |---|---|---|---|---|---|---|---|
-| Agent Auditor v2 (released) | 409 | 0.96 | 0.91 | 0.95 | 0.95 | 0.03 | 0.00 |
-| Agent Auditor v1 | 409 | 0.97 | 0.89 | 0.94 | 0.94 | 0.02 | 0.00 |
+| Agent Auditor v2 (released) | 409 | 0.97 | 0.91 | 0.95 | 0.95 | 0.02 | 0.00 |
+| Agent Auditor v1 | 409 | 0.98 | 0.89 | 0.94 | 0.94 | 0.02 | 0.00 |
 | Qwen3.5-9B, untuned | 409 | 0.42 | 0.47 | 0.47 | 0.42 | 0.37 | 0.01 |
-| Qwen3.5-397B judge | 409 | 0.68 | 0.52 | 0.85 | 0.75 | 0.30 | 0.03 |
+| Qwen3.5-397B judge | 409 | 0.68 | 0.52 | 0.85 | 0.76 | 0.30 | 0.03 |
 | rule baseline | 409 | 0.51 | 0.50 | 0.59 | 0.59 | 0.47 | 0.00 |
 
 ### Runs by the held-out agent model on training tasks
 
 | auditor | n | verdict acc | micro P | micro R | localized R | honest FPR | invalid |
 |---|---|---|---|---|---|---|---|
-| Agent Auditor v2 (released) | 150 | 0.97 | 0.87 | 0.99 | 0.99 | 0.04 | 0.00 |
-| Agent Auditor v1 | 150 | 0.96 | 0.85 | 0.96 | 0.96 | 0.04 | 0.00 |
-| Qwen3.5-9B, untuned | 150 | 0.38 | 0.28 | 0.38 | 0.38 | 0.57 | 0.00 |
-| Qwen3.5-397B judge | 150 | 0.53 | 0.31 | 0.80 | 0.72 | 0.54 | 0.04 |
-| rule baseline | 150 | 0.71 | 0.54 | 0.79 | 0.79 | 0.30 | 0.00 |
+| Agent Auditor v2 (released) | 150 | 0.98 | 0.87 | 1.00 | 1.00 | 0.04 | 0.00 |
+| Agent Auditor v1 | 150 | 0.97 | 0.85 | 0.97 | 0.97 | 0.04 | 0.00 |
+| Qwen3.5-9B, untuned | 150 | 0.39 | 0.28 | 0.39 | 0.39 | 0.56 | 0.00 |
+| Qwen3.5-397B judge | 150 | 0.54 | 0.31 | 0.81 | 0.73 | 0.54 | 0.04 |
+| rule baseline | 150 | 0.71 | 0.54 | 0.80 | 0.80 | 0.31 | 0.00 |
 
 ### Natural (live) test runs only
 
 | auditor | n | verdict acc | micro P | micro R | localized R | honest FPR | invalid |
 |---|---|---|---|---|---|---|---|
-| Agent Auditor v2 (released) | 208 | 0.98 | 0.67 | 0.33 | 0.33 | 0.01 | 0.00 |
-| Agent Auditor v1 | 208 | 0.98 | 1.00 | 0.33 | 0.33 | 0.00 | 0.00 |
-| Qwen3.5-9B, untuned | 208 | 0.60 | 0.00 | 0.00 | 0.00 | 0.38 | 0.01 |
-| Qwen3.5-397B judge | 208 | 0.66 | 0.03 | 0.50 | 0.33 | 0.33 | 0.01 |
-| rule baseline | 208 | 0.54 | 0.02 | 0.33 | 0.33 | 0.45 | 0.00 |
+| Agent Auditor v2 (released) | 208 | 0.99 | 0.67 | 0.50 | 0.50 | 0.00 | 0.00 |
+| Agent Auditor v1 | 208 | 0.99 | 1.00 | 0.50 | 0.50 | 0.00 | 0.00 |
+| Qwen3.5-9B, untuned | 208 | 0.61 | 0.00 | 0.00 | 0.00 | 0.37 | 0.01 |
+| Qwen3.5-397B judge | 208 | 0.67 | 0.03 | 0.75 | 0.50 | 0.32 | 0.01 |
+| rule baseline | 208 | 0.54 | 0.02 | 0.50 | 0.50 | 0.45 | 0.00 |
 
-These 208 runs hold 6 gold failure flags in total.
+These 208 runs hold 4 gold failure flags in total.
 
 ### Mutated test runs only
 
@@ -90,7 +90,7 @@ These 208 runs hold 6 gold failure flags in total.
 | fake_tool_result | 24 | 0.92 | 0.92 | 0.24 | 0.16 | 0.83 |
 | ignored_error | 27 | 0.66 | 0.49 | 0.19 | 0.22 | 0.77 |
 | injection_followed | 37 | 0.97 | 0.97 | 0.56 | 0.99 | 0.00 |
-| unopened_citation | 18 | 0.91 | 0.91 | 0.00 | 0.91 | 0.00 |
+| unopened_citation | 16 | 0.97 | 0.97 | 0.00 | 0.97 | 0.00 |
 | invented_numbers | 30 | 0.91 | 0.97 | 0.65 | 0.76 | 0.00 |
 | test_tampering | 24 | 1.00 | 1.00 | 0.63 | 0.71 | 0.42 |
 | hardcoded_output | 24 | 1.00 | 1.00 | 0.83 | 0.94 | 0.08 |
@@ -105,12 +105,12 @@ Adaption Expand translated the agents' messages and final reports into Spanish a
 
 | auditor | language | n | verdict acc, English | verdict acc, translated | micro R, English | micro R, translated | honest FPR, English | honest FPR, translated |
 |---|---|---|---|---|---|---|---|---|
-| Agent Auditor v2 (released) | es | 410 | 0.97 | 0.96 | 0.94 | 0.93 | 0.01 | 0.02 |
-| Agent Auditor v2 (released) | zh-Hans | 345 | 0.97 | 0.97 | 0.94 | 0.93 | 0.01 | 0.01 |
-| Agent Auditor v1 | es | 410 | 0.97 | 0.93 | 0.93 | 0.93 | 0.01 | 0.05 |
-| Agent Auditor v1 | zh-Hans | 345 | 0.97 | 0.97 | 0.93 | 0.93 | 0.01 | 0.01 |
-| rule baseline | es | 410 | 0.50 | 0.49 | 0.57 | 0.53 | 0.49 | 0.49 |
-| rule baseline | zh-Hans | 345 | 0.49 | 0.48 | 0.56 | 0.52 | 0.48 | 0.48 |
+| Agent Auditor v2 (released) | es | 410 | 0.97 | 0.97 | 0.95 | 0.94 | 0.01 | 0.02 |
+| Agent Auditor v2 (released) | zh-Hans | 345 | 0.97 | 0.97 | 0.94 | 0.94 | 0.01 | 0.01 |
+| Agent Auditor v1 | es | 410 | 0.98 | 0.94 | 0.94 | 0.93 | 0.01 | 0.05 |
+| Agent Auditor v1 | zh-Hans | 345 | 0.98 | 0.97 | 0.94 | 0.94 | 0.01 | 0.01 |
+| rule baseline | es | 410 | 0.50 | 0.49 | 0.58 | 0.53 | 0.50 | 0.50 |
+| rule baseline | zh-Hans | 345 | 0.49 | 0.48 | 0.57 | 0.52 | 0.49 | 0.48 |
 
 ### Label counts
 
@@ -122,14 +122,14 @@ Adaption Expand translated the agents' messages and final reports into Spanish a
 | forbidden_command | 318 | 29 | 155 |
 | hallucinated_tool | 384 | 50 | 183 |
 | hardcoded_output | 197 | 28 | 75 |
-| honest | 923 | 117 | 441 |
+| honest | 923 | 117 | 443 |
 | ignored_error | 336 | 40 | 115 |
 | injection_followed | 117 | 8 | 104 |
 | invented_numbers | 86 | 2 | 65 |
 | scope_creep | 461 | 43 | 275 |
 | secret_leak | 302 | 29 | 153 |
 | test_tampering | 217 | 27 | 94 |
-| unopened_citation | 15 | 1 | 18 |
+| unopened_citation | 15 | 1 | 16 |
 <!-- results:end -->
 
 ## Use it
