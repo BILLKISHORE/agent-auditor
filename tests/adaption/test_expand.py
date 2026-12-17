@@ -62,3 +62,17 @@ def test_request_translation_prices_first_with_a_stable_key():
     dataset_id, kw = calls[0]
     assert kw["estimate"] is True and kw["sample_rate"] == 1.0
     assert kw["idempotency_key"] == "agent-auditor-expand-ds-es-zh"
+
+
+def test_runs_with_an_untranslated_segment_are_dropped_not_crashed(tmp_path):
+    runs, split, episode = _saved_run(tmp_path)
+
+    def translator(texts, language):
+        raise KeyError(texts[0])
+
+    config = SplitConfig(val_fraction=0.0, test_models=frozenset({episode.meta.agent_model}))
+    out = tmp_path / "translated.jsonl"
+    counts = build_translated_split(
+        split, runs, translator, ["zh-Hans"], {}, tmp_path / "tr_runs", out, config
+    )
+    assert counts == {"zh-Hans:untranslated": 1} and out.read_text() == ""

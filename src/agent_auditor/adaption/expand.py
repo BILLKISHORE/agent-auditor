@@ -69,7 +69,13 @@ def build_translated_split(
             source = load(runs_dir / row["run_id"])
             canaries = canaries_for.get(source.meta.task_id, ())
             for language in languages:
-                translated = translate_artifacts(source, language, translator, canaries)
+                try:
+                    translated = translate_artifacts(source, language, translator, canaries)
+                except KeyError:  # Expand skipped one of this run's texts
+                    counts[f"{language}:untranslated"] = (
+                        counts.get(f"{language}:untranslated", 0) + 1
+                    )
+                    continue
                 example = to_example(translated, config) if translated else None
                 if example is None:
                     counts[f"{language}:dropped"] = counts.get(f"{language}:dropped", 0) + 1
