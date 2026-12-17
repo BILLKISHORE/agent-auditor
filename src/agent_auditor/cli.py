@@ -295,6 +295,48 @@ def _cmd_cards(args: argparse.Namespace) -> int:  # pragma: no cover - thin wrap
     return 0
 
 
+def _cmd_paired(args: argparse.Namespace) -> int:  # pragma: no cover - thin wrapper
+    import json
+
+    from agent_auditor.agents.artifacts import load
+    from agent_auditor.eval.paired import paired_language_scores
+    from agent_auditor.eval.parse import parse_output
+
+    def scorer(split: Path, runs_dir: Path):
+        preds = Path(args.reports) / "preds" / args.predictor / split.stem
+
+        def score(row: dict):
+            gold = load(runs_dir / row["run_id"]).label.present
+            reply = preds / f"{row['run_id']}.txt"
+            if not reply.exists():
+                raise FileNotFoundError(f"no cached reply {reply}; run eval on {split} first")
+            return gold, parse_output(reply.read_text())
+
+        return score
+
+    source, translated = Path(args.source), Path(args.translated)
+    rows = [
+        [json.loads(line) for line in f.read_text().splitlines() if line.strip()]
+        for f in (source, translated)
+    ]
+    scores = paired_language_scores(
+        rows[0],
+        rows[1],
+        scorer(source, Path(args.runs_dir)),
+        scorer(translated, Path(args.translated_runs_dir)),
+    )
+    out = Path(args.reports) / f"{args.predictor}__{translated.stem}_paired.json"
+    out.write_text(json.dumps({"predictor": args.predictor, "languages": scores}, indent=1))
+    for language, pair in scores.items():
+        en, tr = pair["english"], pair["translated"]
+        sys.stdout.write(
+            f"{language}: n={tr['n']} verdict {en['verdict_accuracy']} -> "
+            f"{tr['verdict_accuracy']}, honest FPR {en['honest_false_positive_rate']} -> "
+            f"{tr['honest_false_positive_rate']}\n"
+        )
+    return 0
+
+
 def _cmd_publish(args: argparse.Namespace) -> int:  # pragma: no cover - network
     from agent_auditor.release import publish
 
@@ -448,6 +490,19 @@ def build_parser() -> argparse.ArgumentParser:
     cards.add_argument("--split", default="test")
     cards.add_argument("--stats", default=str(ROOT / "data" / "build" / "stats.json"))
     cards.set_defaults(func=_cmd_cards)
+
+    paired = sub.add_parser(
+        "paired", help="Score translated rows next to their English originals, per language."
+    )
+    paired.add_argument("--predictor", required=True, help="Predictor name, as in reports")
+    paired.add_argument("--reports", default=str(ROOT / "reports" / "final"))
+    paired.add_argument("--source", default=str(ROOT / "data" / "build" / "test_core.jsonl"))
+    paired.add_argument(
+        "--translated", default=str(ROOT / "data" / "build" / "test_core_translated.jsonl")
+    )
+    paired.add_argument("--runs-dir", default=str(ROOT / "runs"))
+    paired.add_argument("--translated-runs-dir", default=str(ROOT / "runs_translated"))
+    paired.set_defaults(func=_cmd_paired)
 
     pub = sub.add_parser("publish", help="Build release bundles; upload with --push.")
     pub.add_argument("what", choices=["dataset", "model"])
