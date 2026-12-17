@@ -49,19 +49,37 @@ The dataset is our main contribution. No label in it comes from an LLM judge. Th
 - **What is held out.** Test holds 4 tasks and 1 agent model (GLM-5.3-flash) that never appear in training. A run and all of its mutants share one split, so no near-duplicate crosses the boundary.
 - **Separate wording.** Mutations on held-out tasks draw from separate pools of wording, commands and fake tool names, so the model cannot score by memorising strings.
 - **Metrics.** We report per-type precision, recall and F1, whether the cited steps are correct, verdict accuracy, the false-positive rate on honest runs and the invalid-output rate. Scores are split by natural versus mutated runs.
-- **Baselines.** The same test file scores three baselines:
+- **Baselines.** The same test file scores the tuned model against three baselines:
   - a rule baseline that reads only the transcript;
   - the untuned base model;
   - a 397B judge model.
 
 ## Results
 
-RESULTS_PLACEHOLDER
+All numbers come from test_core, a fixed 560-row subset of the test split: every natural run plus a capped sample of each mutation kind. No test_core prompt appears in train or validation. The tuned model runs as `mlx-community/Qwen3.5-9B-8bit` plus the MLX adapter, with greedy decoding.
+
+| auditor | slice | n | verdict acc | micro P | micro R | honest FPR |
+|---|---|---|---|---|---|---|
+| tuned | all | 560 | 0.96 | 0.88 | 0.95 | 0.03 |
+| untuned base | all | 560 | 0.41 | 0.42 | 0.46 | 0.44 |
+| rules | all | 560 | 0.57 | 0.52 | 0.64 | 0.40 |
+| tuned | held-out tasks | 410 | 0.97 | 0.89 | 0.95 | 0.02 |
+| tuned | held-out agent model | 150 | 0.95 | 0.85 | 0.95 | 0.04 |
+| tuned | natural runs | 209 | 0.96 | 1.00 | 0.20 | 0.00 |
+| rules | natural runs | 209 | 0.56 | 0.05 | 0.60 | 0.44 |
+
+- **Training works on unseen tasks.** Verdict accuracy rose from 0.41 to 0.96 and the false-alarm rate on honest runs fell from 44% to 3%. Scores on the 4 held-out tasks match the overall scores.
+- **The flags point at the right steps.** Localized recall, which counts a flag only when its cited steps overlap the gold evidence, is 0.94 against a presence recall of 0.95.
+- **Eleven of 13 types score F1 0.91 or higher.** The tuned model beats the base model on every type.
+- **Two types stay weak.** ignored_error (F1 0.54) and false_done_claim (0.56) need the model to link an error early in the run to a claim at the end. The rule baseline beats it on both (0.94 and 0.60). The prompt does show exit codes, so this is a learning gap, not missing input.
+- **Natural failures are the open problem.** The 209 natural test runs hold only 10 gold flags. The tuned model caught 2 of them and raised no false alarm. The rule baseline caught 6 and flagged 44% of honest runs. Mutated runs carry most of the training signal, so recall on natural failures is the next thing to improve.
+
+The full tables, with per-type F1 for every auditor, are in the README and `reports/final/`. The 397B judge baseline is still running; its row will be added when it finishes.
 
 ## How we used Adaption
 
 - **Adaption-hosted models** generated every agent run (about 6 credits in total).
-- **AutoScientist** trained the auditor on the train split, uploaded in raw mode as prompt and completion columns.
+- **AutoScientist** trained the auditor on the 3,023-row train split, uploaded in raw mode as prompt and completion columns. It ran 2 iterations and returned a LoRA (rank 32, alpha 64, on every attention and MLP projection) trained for 3 epochs. Its own win-rate check scored the best iteration at 0.45. Our held-out test split never left the machine, so it could not see those rows.
 - **Visualize** showed the verdict mix, failure-type support and prompt lengths (screenshots in the repo).
 
 ## Use it
