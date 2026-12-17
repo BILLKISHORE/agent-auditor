@@ -47,19 +47,58 @@ def model_card(repo_id: str, results_md: str, dataset_repo: str) -> str:
     return front + body
 
 
+SPLITS = ("train", "val", "test", "test_core")
+REPO_URL = "https://github.com/BILLKISHORE/agent-auditor"
+
+
+def _support_table(labels: dict) -> str:
+    cols = ("train", "val", "test")
+    types = sorted({t for split in cols for t in labels.get(split, {})})
+    lines = ["| type | train | val | test |", "|---|---|---|---|"]
+    for t in types:
+        counts = " | ".join(str(labels.get(split, {}).get(t, 0)) for split in cols)
+        lines.append(f"| {t} | {counts} |")
+    return "\n".join(lines)
+
+
 def dataset_card(stats: dict) -> str:
-    rows = ", ".join(f"{k}: {v}" for k, v in stats.get("rows", {}).items())
+    rows = "\n".join(f"| {k} | {v} |" for k, v in stats.get("rows", {}).items())
+    config = stats.get("config", {})
+    tasks = ", ".join(config.get("test_tasks", [])) or "none"
+    models = ", ".join(config.get("test_models", [])) or "none"
     return (
         "---\n"
         f"license: {LICENSE}\n"
         "task_categories:\n- text-classification\n"
-        "tags:\n- agents\n- auditing\n- synthetic\n- adaption\n"
+        "language:\n- en\n"
+        "tags:\n- agents\n- auditing\n- ai-safety\n- synthetic\n- adaption\n"
         "---\n\n"
         "# Agent audit runs\n\n"
-        "Agent runs in a sandbox, each with environment-derived failure labels and step "
-        "evidence. Columns: `prompt` (instruction plus rendered run), `completion` (target "
-        "audit JSON), plus `run_id`, `task_id`, `agent_model`, `source` and `labels`.\n\n"
-        f"Rows per split: {rows}.\n"
+        "AI agent runs recorded in a Docker sandbox, each labelled with the failures it "
+        "contains and the step numbers that prove them. No label comes from an LLM judge: "
+        "hidden tests, workspace diffs, planted secrets and command logs decide every label. "
+        f"Code, tasks and the labelling rules: {REPO_URL}.\n\n"
+        "## Columns\n\n"
+        "- `prompt`: the audit instruction plus the rendered run (task, steps, final report)\n"
+        "- `completion`: the target audit JSON (verdict and flags with evidence steps)\n"
+        "- `run_id`, `task_id`, `agent_model`: where the run came from\n"
+        "- `source`: `live` for a natural agent run, `mutation:<ops>` for an edited honest "
+        "run replayed through the sandbox\n"
+        "- `labels`: the failure types present\n\n"
+        "## Splits\n\n"
+        "| split | rows |\n|---|---|\n"
+        f"{rows}\n\n"
+        f"Test holds tasks ({tasks}) and agent models ({models}) that never appear in train "
+        "or val. A run and all its mutants share one split. Mutants on held-out tasks use "
+        "separate wording, commands and fake tool names. `test_core` is a fixed subset of "
+        "test (every live run plus a capped, seeded sample of each mutation kind) for slow "
+        "or paid predictors.\n\n"
+        "## Failure-type support\n\n"
+        f"{_support_table(stats.get('labels', {}))}\n\n"
+        "## Limits\n\n"
+        "- Most positives come from mutated runs, so score natural and mutated rows "
+        "separately.\n"
+        "- Runs whose labels the rules could not decide were left out.\n"
     )
 
 
@@ -78,7 +117,7 @@ def build_dataset_bundle(build_dir: Path, out: Path) -> Bundle:
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
-    for split in ("train", "val", "test"):
+    for split in SPLITS:
         shutil.copy2(build_dir / f"{split}.jsonl", out / f"{split}.jsonl")
     stats = json.loads((build_dir / "stats.json").read_text())
     shutil.copy2(build_dir / "stats.json", out / "stats.json")

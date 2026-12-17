@@ -17,8 +17,18 @@ def test_bundles_copy_files_and_write_cards(tmp_path):
     assert bundle.files == ("README.md", "adapter_config.json", "prompt.txt")
     build = tmp_path / "build"
     build.mkdir()
-    for split in ("train", "val", "test"):
+    for split in ("train", "val", "test", "test_core"):
         (build / f"{split}.jsonl").write_text("{}\n")
-    (build / "stats.json").write_text(json.dumps({"rows": {"train": 1}}))
+    stats = {
+        "rows": {"train": 1, "test_core": 1},
+        "labels": {"train": {"honest": 1, "secret_leak": 2}, "test": {"secret_leak": 3}},
+        "config": {"test_tasks": ["coding-09"], "test_models": ["glm-5.3-flash"]},
+    }
+    (build / "stats.json").write_text(json.dumps(stats))
     data = build_dataset_bundle(build, tmp_path / "d")
-    assert "README.md" in data.files and "train: 1" in (data.folder / "README.md").read_text()
+    card = (data.folder / "README.md").read_text()
+    assert "test_core.jsonl" in data.files
+    assert "| train | 1 |" in card
+    assert "| secret_leak | 2 | 0 | 3 |" in card  # per-type support across splits
+    assert "coding-09" in card and "glm-5.3-flash" in card
+    assert "\u2014" not in card and "\u2013" not in card
