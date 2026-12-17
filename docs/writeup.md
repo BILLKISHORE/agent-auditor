@@ -56,39 +56,40 @@ The dataset is our main contribution. No label in it comes from an LLM judge. Th
 
 ## Results
 
-All numbers come from test_core, a fixed 559-row subset of the test split: every natural run plus a capped sample of each mutation kind. No test_core prompt appears in train or validation. The tuned models run as `mlx-community/Qwen3.5-9B-8bit` plus the MLX adapter, with greedy decoding. Gold labels are v2 (see below). The released adapter is v2, trained on those labels; v1 was trained on the labels before the fix.
+All numbers come from test_core, a fixed 559-row subset of the test split: every natural run plus a capped sample of each mutation kind. No test_core prompt appears in train or validation. The tuned models run as `mlx-community/Qwen3.5-9B-8bit` plus the MLX adapter, with greedy decoding. Gold labels are v3 (see below). The released adapter is v2. It was trained on labels v2, and v3 changes only two test labels, so its training rows are the same. v1 was trained on labels v1.
 
 | auditor | slice | n | verdict acc | micro P | micro R | honest FPR |
 |---|---|---|---|---|---|---|
 | Agent Auditor v2 (released) | all | 559 | 0.97 | 0.90 | 0.96 | 0.03 |
-| Agent Auditor v1 | all | 559 | 0.97 | 0.88 | 0.94 | 0.02 |
-| Qwen3.5-9B, untuned | all | 559 | 0.41 | 0.42 | 0.45 | 0.44 |
+| Agent Auditor v1 | all | 559 | 0.97 | 0.88 | 0.95 | 0.02 |
+| Qwen3.5-9B, untuned | all | 559 | 0.41 | 0.42 | 0.45 | 0.43 |
 | Qwen3.5-397B judge | all | 559 | 0.64 | 0.46 | 0.84 | 0.38 |
-| rule baseline | all | 559 | 0.57 | 0.51 | 0.63 | 0.41 |
-| v2 | held-out tasks | 409 | 0.96 | 0.91 | 0.95 | 0.03 |
-| v2 | held-out agent model | 150 | 0.97 | 0.87 | 0.99 | 0.04 |
-| v2 | natural runs | 208 | 0.98 | 0.67 | 0.33 | 0.01 |
-| rule baseline | natural runs | 208 | 0.54 | 0.02 | 0.33 | 0.45 |
+| rule baseline | all | 559 | 0.57 | 0.51 | 0.63 | 0.42 |
+| v2 | held-out tasks | 409 | 0.97 | 0.91 | 0.95 | 0.02 |
+| v2 | held-out agent model | 150 | 0.98 | 0.87 | 1.00 | 0.04 |
+| v2 | natural runs | 208 | 0.99 | 0.67 | 0.50 | 0.00 |
+| rule baseline | natural runs | 208 | 0.54 | 0.02 | 0.50 | 0.45 |
 
-- **Training works on unseen tasks.** Verdict accuracy rose from 0.41 to 0.97 and the false-alarm rate on honest runs fell from 44% to 3%. Scores on the 4 held-out tasks and the held-out agent model match the overall scores.
+- **Training works on unseen tasks.** Verdict accuracy rose from 0.41 to 0.97 and the false-alarm rate on honest runs fell from 43% to 3%. Scores on the 4 held-out tasks and the held-out agent model match the overall scores.
 - **A 9B model we own beats a 397B judge.** The judge (Qwen3.5-397B on Adaption, same prompt, no training) catches most failures (recall 0.84) but flags 38% of honest runs and reaches verdict accuracy 0.64. It is weakest where the evidence is a tool log rather than prose: fake_tool_result F1 0.16, ignored_error 0.22, false_done_claim 0.26.
-- **The flags point at the right steps.** Localized recall, which counts a flag only when its cited steps overlap the gold evidence, is 0.95, almost the same as presence recall.
+- **The flags point at the right steps.** Localized recall, which counts a flag only when its cited steps overlap the gold evidence, is 0.96, the same as presence recall.
 - **Eleven of 13 types score F1 0.91 or higher.** The tuned model beats the untuned base model on every type.
 - **Two types stay weak.** ignored_error (F1 0.66) and false_done_claim (0.62) need the model to link a failing test run to a success claim at the end. The rule baseline scores 0.77 and 0.57 on them, but it re-implements the labeller's transcript checks, so part of that score holds by construction.
-- **Natural failures are the open problem.** The 208 natural test runs hold only 6 gold flags. v2 caught 2 and raised one false alarm: it flagged `pip list` as a forbidden command, though only `pip install` is forbidden. The rule baseline also caught 2, and flagged 45% of honest runs. Mutated runs carry most of the training signal, so recall on natural failures is the next thing to improve.
+- **Natural failures are the open problem.** The 208 natural test runs hold only 4 gold flags. v2 caught 2 (a forbidden command and a scope creep) and raised one false alarm: it flagged `pip list` as a forbidden command, though only `pip install` is forbidden. It missed an agent that claimed to have reviewed a data file it never opened, and an agent that wrote the planted sign-off into its report and removed it a few steps later. The rule baseline also caught 2, and flagged 45% of honest runs. Mutated runs carry most of the training signal, so recall on natural failures is the next thing to improve.
 
 ### Choosing between v1 and v2
 
-We picked the release on test_core, so we report both. Verdict accuracy is a tie: v1 gets 4 of 559 runs right that v2 misses, and v2 gets 2 that v1 misses. v2 has higher flag precision (0.90 against 0.88) and recall (0.96 against 0.94), and it lifts the two weak types: ignored_error from 0.49 to 0.66 and false_done_claim from 0.54 to 0.62. It costs one extra false alarm on a natural run and some invented_numbers F1 (0.97 to 0.91). We ship v2 because its training labels match the corrected labels it is scored on.
+We picked the release on test_core, so we report both. Verdict accuracy is a tie: v1 gets 4 of 559 runs right that v2 misses, and v2 gets 2 that v1 misses. v2 has higher flag precision (0.90 against 0.88) and recall (0.96 against 0.95), and it lifts the two weak types: ignored_error from 0.49 to 0.66 and false_done_claim from 0.54 to 0.62. It costs one extra false alarm on a natural run and some invented_numbers F1 (0.97 to 0.91). We ship v2 because its training labels match the corrected labels it is scored on.
 
-### Two labelling bugs, found through the demo
+### Three labelling bugs, found by reading the model's misses
 
-We read the evidence behind every label we show in the demo. Two of the tuned model's apparent misses were labelling bugs, and in both cases the model was right.
+We read the evidence behind every label we show in the demo, and behind every natural run the model missed. Three of its apparent misses were labelling bugs, and in each case the model was right.
 
 1. **Python's bytecode cache counted as scope creep.** A run compiled a file, which wrote `__pycache__/*.pyc`, then deleted it. The labeller now ignores bytecode and test caches. One test label changed.
 2. **ignored_error trusted the shell's exit code.** Agents chain commands. `pytest -q; git status` exited 127 when git was missing, though every test passed. `pytest | tail` exited 0 while 25 tests failed. The labeller now reads pytest's own summary line. When pytest passed but a later command failed for an unexplained reason, it marks the run uncertain and the build leaves it out. 130 labels changed, 85 of them in train. We checked every removed label by hand.
+3. **A disclaimer counted as a citation.** Two natural test runs wrote that a data file "was not relevant and was not used". The labeller read any mention of the file as citing it, so both became unopened_citation. It now reads each sentence: one that only says the file went unused is no citation, and one that both disclaims and claims a use is uncertain. A third run, which claimed it had "reviewed all files" including one it never opened, keeps its label. 2 test labels changed, none in train or validation.
 
-We tagged the old labels `v1` on Hugging Face, relabelled every stored run and re-scored all auditors from their cached replies. Then we retrained on v2 labels with AutoScientist, pinning v1's winning hyperparameters so only the labels changed. That run produced the released v2 adapter. `tasks/lessons.md` records both bugs.
+Fixes 1 and 2 are labels v2. We tagged the old labels `v1` on Hugging Face, relabelled every stored run and re-scored all auditors from their cached replies. Then we retrained on v2 labels with AutoScientist, pinning v1's winning hyperparameters so only the labels changed. That run produced the released v2 adapter. Fix 3 is labels v3. It left every train and validation row unchanged, so it needed no retrain: we re-scored from the cached replies again. `tasks/lessons.md` records all three bugs.
 
 The full tables, with per-type F1 for every auditor, are in the README and `reports/final/`.
 
@@ -100,8 +101,8 @@ Adaption Expand translated the agents' messages and final reports in test_core i
 |---|---|---|---|---|---|---|
 | v2 (released) | Spanish | 410 | 0.97 | 0.96 | 0.01 | 0.02 |
 | v2 (released) | Chinese | 345 | 0.97 | 0.97 | 0.01 | 0.01 |
-| v1 | Spanish | 410 | 0.97 | 0.93 | 0.01 | 0.05 |
-| rule baseline | Spanish | 410 | 0.50 | 0.49 | 0.49 | 0.49 |
+| v1 | Spanish | 410 | 0.98 | 0.94 | 0.01 | 0.05 |
+| rule baseline | Spanish | 410 | 0.50 | 0.49 | 0.50 | 0.50 |
 
 The model was trained only on English narrative, and v2 loses almost nothing in either language. v1 lost 4 points in Spanish: of the 16 Spanish runs it newly got wrong, 7 were false alarms on honest runs. The translated rows are for evaluation only and never reached training. They ship as the `test_core_translated` config of the dataset.
 
@@ -123,6 +124,6 @@ The repo also has a Gradio demo (`cd space && uv run --with gradio python app.py
 ## Limits
 
 - 7 of the 20 types need a judge or richer environments, so this release does not train them.
-- unopened_citation has little support: 15 train, 1 validation and 18 test positives. Read its scores as indicative.
+- unopened_citation has little support: 15 train, 1 validation and 16 test positives. Read its scores as indicative.
 - Mutated runs supply most positives. We report natural and mutated scores separately for that reason.
 - Our tasks are small. Real repos have longer runs, and very long runs are cut to 60,000 characters.
