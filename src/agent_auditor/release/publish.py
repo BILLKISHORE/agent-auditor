@@ -96,8 +96,8 @@ def _label_fix_line(trained_labels: str) -> str:
         return "- This adapter was trained before the fix, on v1 labels.\n"
     return (
         "- This adapter was retrained on the fixed labels with the v1 run's winning "
-        "hyperparameters pinned, so only the labels changed. The v1 adapter is tagged "
-        "`v1` on this repo.\n"
+        "hyperparameters pinned, so only the labels changed. The v1 adapter is the "
+        "`v1` tag of the Hugging Face model repo.\n"
     )
 
 
