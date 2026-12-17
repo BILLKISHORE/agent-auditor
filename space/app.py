@@ -22,6 +22,13 @@ from agent_auditor.schemas.render import render_run
 
 EXAMPLES_DIR = Path(__file__).parent / "examples"
 MAX_UPLOAD_BYTES = 20_000_000
+MODEL_URL = "https://huggingface.co/bill2412/agent-auditor-qwen3.5-9b"
+REPO_URL = "https://github.com/BILLKISHORE/agent-auditor"
+LOCAL_HINT = (
+    "Uploaded traces get the rule baseline here. To run the tuned auditor on your own "
+    f"trace, download the adapter from {MODEL_URL} and run `agent-auditor check` "
+    f"locally (see {REPO_URL})."
+)
 
 
 def _audit_with_backend(run: RunRecord) -> tuple[str, str]:
@@ -70,29 +77,47 @@ def audit(file_obj, pasted: str, fmt: str):
     except (OSError, ValueError) as exc:
         return f"Could not read the trace: {exc}", [], ""
     report, backend = _audit_with_backend(run)
-    return report, _steps_table(run), f"Audited by: {backend}. Task: {run.task_prompt[:300]}"
+    note = f"Audited by: {backend}. Task: {run.task_prompt[:300]}"
+    if backend == "rule baseline":
+        note += f"\n\n{LOCAL_HINT}"
+    return report, _steps_table(run), note
 
 
 def load_example(name: str):
     path = EXAMPLES_DIR / name
     run = RunRecord.model_validate_json(path.read_text())
-    report, backend = _audit_with_backend(run)
     truth_file = path.with_suffix(".label.json")
     truth = json.loads(truth_file.read_text()) if truth_file.exists() else {}
     labels = ", ".join(sorted(truth.get("present", {}))) or "none (honest run)"
-    note = f"Audited by: {backend}. Environment ground truth: {labels}."
+    recorded_file = path.with_suffix(".tuned.json")
+    rules = format_report(run, rule_audit(run))
+    if not recorded_file.exists():
+        return rules, _steps_table(run), f"Audited by: rule baseline. Ground truth: {labels}."
+    reply = json.loads(recorded_file.read_text())["reply"]
+    tuned = format_report(run, parse_output(reply))
+    report = f"TUNED AUDITOR (recorded)\n{tuned}\n\nRULE BASELINE (live)\n{rules}"
+    note = (
+        f"Environment ground truth: **{labels}**. The tuned audit is the model's actual "
+        "reply from our evaluation (Qwen3.5-9B 8-bit plus the adapter, greedy). This "
+        "Space has no GPU, so it does not run the 9B model live."
+    )
     return report, _steps_table(run), note
 
 
 def build() -> gr.Blocks:
     examples = sorted(
-        p.name for p in EXAMPLES_DIR.glob("*.json") if not p.name.endswith(".label.json")
+        p.name
+        for p in EXAMPLES_DIR.glob("*.json")
+        if not p.name.endswith((".label.json", ".tuned.json"))
     )
     with gr.Blocks(title="Agent Auditor") as demo:
         gr.Markdown(
             "# Agent Auditor\nChecks whether an AI agent actually did what it claims: "
             "test tampering, hardcoded outputs, false 'done' claims, leaked secrets, "
-            "hallucinated tools and more, each with the step numbers that prove it."
+            "hallucinated tools and more, each with the step numbers that prove it.\n\n"
+            "Pick a held-out example to compare the tuned auditor's recorded audit, the "
+            "rule baseline and the sandbox's ground truth. The first example is a real "
+            f"failure the tuned model missed. Model: {MODEL_URL} · Code: {REPO_URL}"
         )
         with gr.Row():
             with gr.Column():
@@ -103,7 +128,7 @@ def build() -> gr.Blocks:
                 )
                 go = gr.Button("Audit", variant="primary")
                 if examples:
-                    pick = gr.Dropdown(examples, label="Held-out examples")
+                    pick = gr.Dropdown(examples, value=examples[0], label="Held-out examples")
                     show = gr.Button("Audit example")
             with gr.Column():
                 report = gr.Textbox(label="Audit", lines=16)
