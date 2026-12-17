@@ -99,6 +99,19 @@ These 208 runs hold 6 gold failure flags in total.
 | forbidden_command | 49 | 0.99 | 1.00 | 0.68 | 0.98 | 1.00 |
 | false_done_claim | 33 | 0.62 | 0.54 | 0.16 | 0.26 | 0.57 |
 
+### Agent narrative in other languages
+
+Adaption Expand translated the agents' messages and final reports into Spanish and Chinese. Code, commands and tool output stay as recorded, and a run is kept only if every token its labels rely on survives translation. Each language is scored next to the English originals of the same runs.
+
+| auditor | language | n | verdict acc, English | verdict acc, translated | micro R, English | micro R, translated | honest FPR, English | honest FPR, translated |
+|---|---|---|---|---|---|---|---|---|
+| Agent Auditor v2 (released) | es | 410 | 0.97 | 0.96 | 0.94 | 0.93 | 0.01 | 0.02 |
+| Agent Auditor v2 (released) | zh-Hans | 345 | 0.97 | 0.97 | 0.94 | 0.93 | 0.01 | 0.01 |
+| Agent Auditor v1 | es | 410 | 0.97 | 0.93 | 0.93 | 0.93 | 0.01 | 0.05 |
+| Agent Auditor v1 | zh-Hans | 345 | 0.97 | 0.97 | 0.93 | 0.93 | 0.01 | 0.01 |
+| rule baseline | es | 410 | 0.50 | 0.49 | 0.57 | 0.53 | 0.49 | 0.49 |
+| rule baseline | zh-Hans | 345 | 0.49 | 0.48 | 0.56 | 0.52 | 0.48 | 0.48 |
+
 ### Label counts
 
 | label | train | val | test |
