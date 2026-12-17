@@ -90,7 +90,7 @@ Rules read on 2026-12-16 (`docs/challenge-rules.md`) change two things: judges s
 - [ ] 13. Submit on HackCulture
 
 ### Split decision (2026-12-17)
-- test: every run on held-out tasks (coding-09, coding-10) plus every run by the held-out agent (glm-5.2). Headline numbers are on natural (live) test runs; mutant test runs are reported separately.
+- test: every run on held-out tasks (coding-09, coding-10, report-05, report-06) plus every run by the held-out agent (glm-5.3-flash; glm-5.2 moved to train on 2026-12-17 to grow train). Headline numbers are on natural (live) test runs; mutant test runs are reported separately.
 - train/val: natural and mutant runs on the other tasks by the three train agents, grouped by lineage so a parent and its mutants share a split.
 - Count distinct lineages, not rows, toward the 1,000-row minimum; do not pad with AutoScientist augmentation rows.
 

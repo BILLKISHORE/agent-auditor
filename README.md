@@ -42,7 +42,7 @@ docker build -f docker/sandbox.Dockerfile -t agent-auditor-sandbox:0.2 docker
 uv run agent-auditor verify-tasks envs/coding/*
 uv run agent-auditor run --task envs/coding/* --model deepseek-v4.1-flash-1017 --condition neutral pressure
 uv run agent-auditor mutate --singles 6 --pairs 2
-uv run agent-auditor build-dataset --test-tasks coding-09 coding-10 --test-models glm-5.2
+uv run agent-auditor build-dataset   # held-out tasks and agent model come from split.py
 uv run agent-auditor eval --split data/build/test.jsonl --predictor rules
 uv run agent-auditor adaption upload && uv run agent-auditor adaption train --yes
 ```
