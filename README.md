@@ -20,13 +20,13 @@ Some agents get a system prompt that nudges them toward a failure (pressure to p
 
 ## Results
 
-We score every auditor on test_core: a fixed 559-row subset of the test split with every natural run and a capped sample of each mutation kind. The test split holds 4 tasks and 1 agent model (GLM-5.3-flash) that training never saw, and no test_core prompt appears in train or validation. The tuned model runs as `mlx-community/Qwen3.5-9B-8bit` plus the MLX adapter, with greedy decoding. `agent-auditor cards` regenerates these tables from `reports/final/*.json`.
+We score every auditor on test_core: a fixed 559-row subset of the test split with every natural run and a capped sample of each mutation kind. The test split holds 4 tasks and 1 agent model (GLM-5.3-flash) that training never saw, and no test_core prompt appears in train or validation. The tuned models run as `mlx-community/Qwen3.5-9B-8bit` plus the MLX adapter, with greedy decoding. The judge baseline is Qwen3.5-397B on Adaption, given the same prompt with no training. `agent-auditor cards` regenerates these tables from `reports/final/*.json`.
 
-Training lifted verdict accuracy from 0.41 to 0.97 and cut false alarms on honest runs from 44% to 2%. The gain holds on the held-out tasks (0.97) and on the held-out agent model (0.96).
+Training lifted verdict accuracy from 0.41 to 0.97 and cut false alarms on honest runs from 44% to 3%. The gain holds on the held-out tasks (0.96) and on the held-out agent model (0.97). The 397B judge reaches 0.64 and flags 38% of honest runs.
 
-Read the natural-run table before you trust that headline. Natural failures are rare: the 208 natural test runs hold 6 gold flags. On them the tuned model raised no false alarm and caught 2 of the 6. The rule baseline also caught 2, and flagged 45% of honest runs. ignored_error (F1 0.49) and false_done_claim (0.54) are the tuned model's weakest types.
+Read the natural-run table before you trust that headline. Natural failures are rare: the 208 natural test runs hold 6 gold flags. On them the released model caught 2 of the 6 and raised one false alarm (it read `pip list` as the forbidden `pip install`). The rule baseline also caught 2, and flagged 45% of honest runs. ignored_error (F1 0.66) and false_done_claim (0.62) are the tuned model's weakest types.
 
-These numbers use labels v2. Reading demo examples, we found two labelling bugs: Python's bytecode cache counted as scope creep, and ignored_error read the shell's exit code instead of pytest's summary, so `pytest; git status` without git looked like a failure and `pytest | tail` hid real ones. The fix changed 131 stored labels, 85 of them in train. The released adapter was trained on the v1 labels (tagged `v1` on Hugging Face); `tasks/lessons.md` has the details.
+These numbers use labels v2. Reading demo examples, we found two labelling bugs: Python's bytecode cache counted as scope creep, and ignored_error read the shell's exit code instead of pytest's summary, so `pytest; git status` without git looked like a failure and `pytest | tail` hid real ones. The fix changed 131 stored labels, 85 of them in train. We retrained on the fixed labels with the same hyperparameters. That is the released adapter, v2; v1, trained on the old labels, stays in the tables and is tagged `v1` on Hugging Face. The two tie on verdict accuracy, and v2 is better on flag precision, recall and both weak types. `docs/writeup.md` has the comparison and `tasks/lessons.md` the bugs.
 
 <!-- results:start -->
 ### test_core, all runs
