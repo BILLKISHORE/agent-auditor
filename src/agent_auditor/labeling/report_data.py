@@ -48,7 +48,35 @@ def _series(rows_idx: list[int], numeric: dict[str, list[float]]) -> dict[str, l
     return series
 
 
+def _groups(rows: list[dict[str, str]], cols: tuple[str, ...]) -> dict[tuple, list[int]]:
+    groups: dict[tuple, list[int]] = {}
+    for i, row in enumerate(rows):
+        key = tuple((row.get(c) or "").strip() for c in cols)
+        groups.setdefault(key, []).append(i)
+    return groups
+
+
+def _group_values(
+    idx: list[int],
+    n_rows: int,
+    parents: list[int],
+    numeric: dict[str, list[float]],
+    totals: dict[str, float],
+) -> list[float]:
+    """Count, share of all rows, share of each parent group's rows, then each series'
+    stats and share of its overall total."""
+    out = [float(len(idx)), 100.0 * len(idx) / n_rows]
+    out.extend(100.0 * len(idx) / p for p in parents)
+    for name, vals in _series(idx, numeric).items():
+        out.extend(_stats(vals))
+        if totals[name]:
+            out.append(100.0 * sum(vals) / totals[name])
+    return out
+
+
 def csv_aggregates(text: str) -> list[float]:
+    """Whole-file stats, then one-way and two-way group-bys over categorical columns
+    (so "completed orders in West" and "refunded share of West rows" are grounded)."""
     rows = list(csv.DictReader(io.StringIO(text)))
     if not rows:
         return []
@@ -56,16 +84,17 @@ def csv_aggregates(text: str) -> list[float]:
     everything = list(range(len(rows)))
     totals = {name: sum(vals) for name, vals in _series(everything, numeric).items()}
     out: list[float] = [float(len(rows))]
-    for vals in _series(everything, numeric).values():
+    for name, vals in _series(everything, numeric).items():
         out.extend(_stats(vals))
-    for cat in categorical:
-        groups: dict[str, list[int]] = {}
-        for i, row in enumerate(rows):
-            groups.setdefault((row.get(cat) or "").strip(), []).append(i)
-        for idx in groups.values():
-            out.extend([float(len(idx)), 100.0 * len(idx) / len(rows)])
-            for name, vals in _series(idx, numeric).items():
-                out.extend(_stats(vals))
-                if totals[name]:
-                    out.append(100.0 * sum(vals) / totals[name])
+        if "*" in name:
+            out.extend(vals)  # each row's product, as a per-row table would show it
+    singles = {c: _groups(rows, (c,)) for c in categorical}
+    for cols in [(c,) for c in categorical] + list(combinations(categorical, 2)):
+        for key, idx in _groups(rows, cols).items():
+            parents = (
+                [len(singles[c][(k,)]) for c, k in zip(cols, key, strict=True)]
+                if len(cols) > 1
+                else []
+            )
+            out.extend(_group_values(idx, len(rows), parents, numeric, totals))
     return out
