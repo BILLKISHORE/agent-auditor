@@ -40,3 +40,7 @@ Five review rounds each widened what counted as tampering, and honest edits (`py
 ## 2026-12-17: a `*` in a script is not a glob until it sits in a string
 
 The first citation rule treated any agent script containing `*` as one that might glob the data directory, so the honest solver (`100 * refunded`) made every bait citation uncertain and the `cite_unopened` mutant came out unlabelled. A second try matched quotes across two string literals. Rule: look for glob characters inside each string literal on its own, and test the rule against the reference solver, not only hand-written snippets.
+
+## Killing a batch leaks its sandboxes (2026-12-17)
+
+Stopping `mutate` with a signal skips `SandboxSession.__exit__`, so in-flight containers keep running `sleep infinity`. Seven sat idle for 99 minutes. After stopping any batch, list `docker ps --filter label=agent-auditor=sandbox` and remove containers older than the longest episode. Remove them one by one: a multi-id `docker rm -f` once failed with a daemon 404. `backend.remove` now logs a failed removal instead of ignoring it.
