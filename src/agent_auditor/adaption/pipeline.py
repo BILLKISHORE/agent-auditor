@@ -16,6 +16,7 @@ from typing import Any
 log = logging.getLogger(__name__)
 
 DEFAULT_BASE_MODEL = "Qwen/Qwen3.5-9B"
+ZSTD_MAGIC = b"\x28\xb5\x2f\xfd"
 COLUMN_MAPPING = {"prompt": "prompt", "completion": "completion"}
 # A raw upload stores its columns as original_* (and leaves enhanced_* empty), so a
 # training launch must name the stored columns, not the upload's.
@@ -86,10 +87,24 @@ def wait(client: Any, experiment_id: str) -> dict:
 def download(client: Any, experiment_id: str, dest: Path) -> Path:
     """Download and safely extract the best iteration's adapter."""
     dest.mkdir(parents=True, exist_ok=True)
-    archive = dest / f"{experiment_id}.tar.gz"
+    archive = dest / f"{experiment_id}.tar"
     response = client.autoscientist.download(experiment_id)
     response.write_to_file(str(archive))
     out = dest / experiment_id
-    with tarfile.open(archive) as tar:
+    with _open_archive(archive) as tar:
         tar.extractall(out, filter="data")  # rejects absolute paths, links out, devices
     return out
+
+
+def _open_archive(archive: Path) -> tarfile.TarFile:
+    """Adapters arrive zstd-compressed, which tarfile only reads natively from 3.14."""
+    with archive.open("rb") as handle:
+        is_zstd = handle.read(4) == ZSTD_MAGIC
+    if not is_zstd:
+        return tarfile.open(archive)
+    import zstandard
+
+    plain = archive.with_suffix(".plain.tar")
+    with archive.open("rb") as src, plain.open("wb") as dst:
+        zstandard.ZstdDecompressor().copy_stream(src, dst)
+    return tarfile.open(plain)

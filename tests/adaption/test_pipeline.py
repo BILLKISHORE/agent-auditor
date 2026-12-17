@@ -89,3 +89,10 @@ def test_launch_maps_the_stored_raw_columns_and_adds_no_synthetic_rows():
     }
     assert kwargs["augmentation_domain_rows"] == 0
     assert kwargs["augmentation_general_rows"] == 0
+
+
+def test_download_extracts_a_zstd_compressed_adapter(tmp_path):
+    zstandard = pytest.importorskip("zstandard")
+    packed = zstandard.ZstdCompressor().compress(_tar({"adapter_config.json": b"{}"}))
+    out = download(FakeClient(packed), "exp1", tmp_path)
+    assert (out / "adapter_config.json").read_bytes() == b"{}"
