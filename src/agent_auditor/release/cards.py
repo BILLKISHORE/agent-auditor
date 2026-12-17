@@ -56,12 +56,25 @@ def label_counts_table(stats: dict) -> str:
     return "\n".join(lines)
 
 
+# Readable names for the predictor ids in report files, in table order
+AUDITOR_NAMES = {
+    "local-qwen3.5-9b-8bit+adapter-mlx-v2": "Agent Auditor v2 (released)",
+    "local-qwen3.5-9b-8bit+adapter": "Agent Auditor v1",
+    "local-qwen3.5-9b-8bit": "Qwen3.5-9B, untuned",
+    "judge-qwen3.5-397b": "Qwen3.5-397B judge",
+    "rules": "rule baseline",
+}
+
+
 def load_reports(paths: list[Path]) -> dict[str, dict]:
-    reports = {}
+    """Reports keyed by display name: known auditors first, in AUDITOR_NAMES order."""
+    by_id = {}
     for path in paths:
         data = json.loads(path.read_text())
-        reports[data["predictor"]] = data
-    return reports
+        by_id[data["predictor"]] = data
+    order = list(AUDITOR_NAMES)
+    ranked = sorted(by_id, key=lambda p: order.index(p) if p in order else len(order))
+    return {AUDITOR_NAMES.get(p, p): by_id[p] for p in ranked}
 
 
 START, END = "<!-- results:start -->", "<!-- results:end -->"

@@ -56,3 +56,19 @@ def test_natural_slice_states_how_many_gold_flags_it_holds():
     assert "These 10 runs hold 4 gold failure flags in total." in results_section(
         {"rules": report}, None
     )
+
+
+def test_load_reports_names_known_auditors_and_lists_the_release_first(tmp_path):
+    import json
+
+    from agent_auditor.release.cards import load_reports
+
+    paths = []
+    for predictor in ("rules", "mystery", "local-qwen3.5-9b-8bit+adapter-mlx-v2"):
+        path = tmp_path / f"{predictor}.json"
+        path.write_text(json.dumps({**REPORT, "predictor": predictor}))
+        paths.append(path)
+
+    names = list(load_reports(paths))
+
+    assert names == ["Agent Auditor v2 (released)", "rule baseline", "mystery"]
