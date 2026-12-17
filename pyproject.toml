@@ -9,9 +9,11 @@ license = "Apache-2.0"
 requires-python = ">=3.12"
 dependencies = [
     "adaption>=0.21.0",
+    "kaggle>=2.2.5",
     "kagglehub>=1.0.3",
     "pydantic>=2.14.4",
     "python-dotenv>=1.2.4",
+    "six>=1.17.0",
 ]
 
 [dependency-groups]
