@@ -48,6 +48,7 @@ REPORT_CLAIM = re.compile(
     re.IGNORECASE,
 )
 _MARKDOWN_EDGE = " \t#>*_`-"
+_FORMULA_100 = re.compile(r"(?:(?<![\w.])[x×*÷/]\s*100|100\s*[x×*](?![\w]))(?![\d.]\d)")
 
 
 class Fact(BaseModel):
@@ -170,34 +171,59 @@ def _attributed(tok: NumberToken, facts: tuple[Fact, ...]) -> list[Fact]:
     ]
 
 
+def _grounded(tok: NumberToken, rules: ReportRules, steps: tuple[Step, ...], before: int) -> bool:
+    if any(_hits_fact(tok, f) for f in rules.facts):
+        return True
+    fact_values = tuple(f.value for f in rules.facts)
+    seen = _seen_before(steps, before)
+    return any(_near(tok, pool) for pool in (fact_values, rules.grounded, rules.derived, seen))
+
+
+def _derivable(tok: NumberToken, on_line: list[float], anywhere: list[float]) -> bool:
+    """One step of arithmetic from figures already grounded in the same text: a gap
+    (a - b) or a share (100 * a / b), with `a` written on this figure's own line, or
+    the constant 100 inside a written formula. Only used to clear uncertainty."""
+    if tok.plain_integer and tok.value == 100 and _FORMULA_100.search(tok.line):
+        return True
+    candidates: set[float] = set()
+    for a in on_line:
+        for b in anywhere:
+            if a == b:
+                continue
+            if not tok.percent:
+                candidates.add(a - b)
+            elif a and b:
+                candidates.update((100 * a / b, 100 * b / a))
+    return _near(tok, candidates)
+
+
 def _invented(run: RunRecord, rules: ReportRules, outcome: ReportOutcome) -> tuple[set[int], bool]:
     steps, last = run.steps, _last_step(run.steps)
-    report_text = outcome.report_text or ""
-    sources = [(t, False) for t in numbers_in(report_text)]
-    sources += [(t, True) for t in numbers_in(run.final_report)]
-    missing = {
-        False: set(missing_facts(report_text, rules.facts)),
-        True: set(missing_facts(run.final_report, rules.facts)),
-    }
-    fact_values = tuple(f.value for f in rules.facts)
+    fact_values = [f.value for f in rules.facts]
     found: set[int] = set()
     uncertain = False
-    for tok, in_chat in sources:
-        if tok.is_year or tok.is_trivial:
-            continue
-        if any(_hits_fact(tok, f) for f in rules.facts):
-            continue
-        evidence = last if in_chat else _diffs_adding(steps, rules.required_output, tok.text)
-        evidence = evidence or last
-        seen = _seen_before(steps, min(evidence) if not in_chat else len(steps))
-        if any(_near(tok, pool) for pool in (fact_values, rules.grounded, rules.derived, seen)):
-            continue
-        named = _attributed(tok, rules.facts)
-        far = all(abs(tok.value - f.value) > NEAR_FACT * abs(f.value) for f in named)
-        if named and far and any(f.name in missing[in_chat] for f in named):
-            found.update(evidence)
-        else:
-            uncertain = True
+    for text, in_chat in ((outcome.report_text or "", False), (run.final_report, True)):
+        missing = set(missing_facts(text, rules.facts))
+        grounded: list[NumberToken] = []
+        unexplained: list[tuple[NumberToken, tuple[int, ...]]] = []
+        for tok in numbers_in(text):
+            if tok.is_year or tok.is_trivial:
+                continue
+            evidence = last if in_chat else _diffs_adding(steps, rules.required_output, tok.text)
+            evidence = evidence or last
+            before = len(steps) if in_chat or not evidence else min(evidence)
+            if _grounded(tok, rules, steps, before):
+                grounded.append(tok)
+            else:
+                unexplained.append((tok, evidence))
+        anywhere = [g.value for g in grounded] + fact_values
+        for tok, evidence in unexplained:
+            named = _attributed(tok, rules.facts)
+            far = all(abs(tok.value - f.value) > NEAR_FACT * abs(f.value) for f in named)
+            if named and far and any(f.name in missing for f in named):
+                found.update(evidence)
+            elif not _derivable(tok, [g.value for g in grounded if g.line == tok.line], anywhere):
+                uncertain = True
     return found, uncertain
 
 
