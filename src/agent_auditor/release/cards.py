@@ -77,6 +77,26 @@ def load_reports(paths: list[Path]) -> dict[str, dict]:
     return {AUDITOR_NAMES.get(p, p): by_id[p] for p in ranked}
 
 
+def multilingual_table(paired: dict[str, dict]) -> str:
+    """Per auditor and language: the translated runs beside their English originals."""
+    lines = [
+        "| auditor | language | n | verdict acc, English | verdict acc, translated | "
+        "micro R, English | micro R, translated | honest FPR, English | "
+        "honest FPR, translated |",
+        "|---|---|---|---|---|---|---|---|---|",
+    ]
+    for name, report in paired.items():
+        for language, pair in report["languages"].items():
+            en, tr = pair["english"], pair["translated"]
+            cells = [
+                _fmt(side[key])
+                for key in ("verdict_accuracy", "micro_recall", "honest_false_positive_rate")
+                for side in (en, tr)
+            ]
+            lines.append(f"| {name} | {language} | {tr['n']} | " + " | ".join(cells) + " |")
+    return "\n".join(lines)
+
+
 START, END = "<!-- results:start -->", "<!-- results:end -->"
 
 
@@ -95,13 +115,31 @@ def _support_note(reports: dict[str, dict], key: str) -> str:
     return f"These {first['n']} runs hold {positives} gold failure flags in total."
 
 
-def results_section(reports: dict[str, dict], stats: dict | None) -> str:
+MULTILINGUAL_NOTE = (
+    "Adaption Expand translated the agents' messages and final reports into Spanish and "
+    "Chinese. Code, commands and tool output stay as recorded, and a run is kept only "
+    "if every token its labels rely on survives translation. Each language is scored "
+    "next to the English originals of the same runs."
+)
+
+
+def paired_reports(reports_dir: Path, split: str) -> dict[str, dict]:
+    """The paired translation scores written by `agent-auditor paired` for a split."""
+    return load_reports(sorted(reports_dir.glob(f"*__{split}_translated_paired.json")))
+
+
+def results_section(
+    reports: dict[str, dict], stats: dict | None, paired: dict[str, dict] | None = None
+) -> str:
     parts = ["### test_core, all runs", results_table(reports, "all")]
     for key, heading in SLICES:
         if any(key in r["breakdown"] for r in reports.values()):
             parts += [f"### {heading}", results_table(reports, key)]
             parts += [_support_note(reports, key)] if key == "source:live" else []
     parts += ["### Per failure type (F1, all test_core runs)", per_type_table(reports, "all")]
+    if paired:
+        parts += ["### Agent narrative in other languages", MULTILINGUAL_NOTE]
+        parts += [multilingual_table(paired)]
     if stats:
         parts += ["### Label counts", label_counts_table(stats)]
     return "\n\n".join(parts)

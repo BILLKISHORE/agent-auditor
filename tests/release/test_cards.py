@@ -1,4 +1,9 @@
-from agent_auditor.release.cards import label_counts_table, per_type_table, results_table
+from agent_auditor.release.cards import (
+    label_counts_table,
+    per_type_table,
+    results_section,
+    results_table,
+)
 
 REPORT = {
     "predictor": "rules",
@@ -72,3 +77,23 @@ def test_load_reports_names_known_auditors_and_lists_the_release_first(tmp_path)
     names = list(load_reports(paths))
 
     assert names == ["Agent Auditor v2 (released)", "rule baseline", "mystery"]
+
+
+def test_multilingual_table_puts_each_language_next_to_its_english_originals():
+    from agent_auditor.release.cards import multilingual_table
+
+    side = {"n": 4, "verdict_accuracy": 0.75, "honest_false_positive_rate": 0.5,
+            "micro_recall": 1.0}  # fmt: skip
+    paired = {"rule baseline": {"languages": {"es": {"english": side, "translated": side}}}}
+
+    table = multilingual_table(paired)
+
+    assert "| rule baseline | es | 4 | 0.75 | 0.75 | 1.00 | 1.00 | 0.50 | 0.50 |" in table
+
+
+def test_results_section_adds_the_multilingual_table_only_when_given_paired_scores():
+    side = {"n": 1, "verdict_accuracy": 1.0, "honest_false_positive_rate": 0.0,
+            "micro_recall": 1.0}  # fmt: skip
+    paired = {"rules": {"languages": {"es": {"english": side, "translated": side}}}}
+    assert "other languages" not in results_section({"rules": REPORT}, None)
+    assert "| rules | es | 1 |" in results_section({"rules": REPORT}, None, paired)
