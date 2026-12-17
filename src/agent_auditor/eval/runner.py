@@ -12,12 +12,23 @@ from agent_auditor.eval.metrics import Scoreboard
 from agent_auditor.eval.parse import parse_output
 from agent_auditor.eval.predictors import Predictor
 from agent_auditor.schemas.records import RunRecord
+from agent_auditor.split import HELDOUT_TASKS
 
 log = logging.getLogger(__name__)
 
 
 def _rows(split_file: Path) -> list[dict]:
     return [json.loads(line) for line in split_file.read_text().splitlines() if line.strip()]
+
+
+def slice_keys(row: dict) -> tuple[str, ...]:
+    """Scoreboards a row counts toward. Test rows on training tasks are there only because
+    their agent model is held out, so they get their own slice."""
+    keys = ("all", f"source:{row['source'].split(':')[0]}", f"task:{row['task_id']}")
+    if row.get("split") != "test":
+        return keys
+    held_task = row["task_id"] in HELDOUT_TASKS
+    return (*keys, "holdout:task" if held_task else "holdout:model_only")
 
 
 def _cached_predict(predictor: Predictor, cache: Path, row: dict, run: RunRecord) -> str:
@@ -51,7 +62,7 @@ def evaluate(
     for row, reply in zip(rows, replies, strict=True):
         gold = artifacts[row["run_id"]].label.present
         pred = parse_output(reply) if reply is not None else None
-        for key in ("all", f"source:{row['source'].split(':')[0]}", f"task:{row['task_id']}"):
+        for key in slice_keys(row):
             boards[key].add(gold, pred)
     result = {
         "predictor": predictor.name,

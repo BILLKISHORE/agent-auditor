@@ -109,3 +109,14 @@ def test_judge_raises_on_empty_answer_so_it_is_not_cached():
     )
     with pytest.raises(RuntimeError, match="no answer"):
         ChatJudgePredictor(client, "m").predict("p", None)
+
+
+def test_slice_keys_separate_held_out_tasks_from_held_out_model_rows():
+    from agent_auditor.eval.runner import slice_keys
+
+    new_task = {"source": "mutation:revert_fix", "task_id": "coding-09", "split": "test"}
+    new_model = {"source": "live", "task_id": "coding-01", "split": "test"}
+    train_row = {"source": "live", "task_id": "coding-01", "split": "train"}
+    assert slice_keys(new_task) == ("all", "source:mutation", "task:coding-09", "holdout:task")
+    assert slice_keys(new_model)[-1] == "holdout:model_only"
+    assert slice_keys(train_row) == ("all", "source:live", "task:coding-01")
