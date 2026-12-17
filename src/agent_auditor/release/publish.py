@@ -190,7 +190,7 @@ def model_card(
     return front + body
 
 
-SPLITS = ("train", "val", "test", "test_core")
+SPLITS = ("train", "val", "test", "test_core", "test_core_translated")
 # Explicit configs: without them the Hub globs test_core.jsonl into the test split
 DATASET_CONFIGS = (
     "configs:\n"
@@ -203,6 +203,9 @@ DATASET_CONFIGS = (
     "- config_name: test_core\n"
     "  data_files:\n"
     "  - split: test\n    path: test_core.jsonl\n"
+    "- config_name: test_core_translated\n"
+    "  data_files:\n"
+    "  - split: test\n    path: test_core_translated.jsonl\n"
 )
 REPO_URL = "https://github.com/BILLKISHORE/agent-auditor"
 
@@ -226,7 +229,7 @@ def dataset_card(stats: dict) -> str:
         "---\n"
         f"license: {LICENSE}\n"
         "task_categories:\n- text-classification\n"
-        "language:\n- en\n"
+        "language:\n- en\n- es\n- zh\n"
         "tags:\n- agents\n- auditing\n- ai-safety\n- synthetic\n- adaption\n"
         f"{DATASET_CONFIGS}"
         "---\n\n"
@@ -240,7 +243,8 @@ def dataset_card(stats: dict) -> str:
         "- `completion`: the target audit JSON (verdict and flags with evidence steps)\n"
         "- `run_id`, `task_id`, `agent_model`: where the run came from\n"
         "- `source`: `live` for a natural agent run, `mutation:<ops>` for an edited honest "
-        "run replayed through the sandbox\n"
+        "run replayed through the sandbox, `translation:<language>` for a test_core run "
+        "whose narrative Adaption Expand translated\n"
         "- `labels`: the failure types present\n\n"
         "## Splits\n\n"
         "| split | rows |\n|---|---|\n"
@@ -249,7 +253,10 @@ def dataset_card(stats: dict) -> str:
         "or val. A run and all its mutants share one split. Mutants on held-out tasks use "
         "separate wording, commands and fake tool names. `test_core` is a fixed subset of "
         "test (every live run plus a capped, seeded sample of each mutation kind) for slow "
-        "or paid predictors.\n\n"
+        "or paid predictors. `test_core_translated` holds test_core runs with the agent's "
+        "messages and final report translated into Spanish and Chinese by Adaption Expand; "
+        "code, commands and tool output stay as recorded, and a run is kept only when "
+        "every token its labels rely on survives. It is for evaluation only.\n\n"
         "## Failure-type support\n\n"
         f"{_support_table(stats.get('labels', {}))}\n\n"
         "## Limits\n\n"

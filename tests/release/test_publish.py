@@ -19,7 +19,7 @@ def test_bundles_copy_files_and_write_cards(tmp_path):
     assert bundle.files == ("README.md", "adapter_config.json", "prompt.txt")
     build = tmp_path / "build"
     build.mkdir()
-    for split in ("train", "val", "test", "test_core"):
+    for split in ("train", "val", "test", "test_core", "test_core_translated"):
         (build / f"{split}.jsonl").write_text("{}\n")
     stats = {
         "rows": {"train": 1, "test_core": 1},
@@ -30,6 +30,7 @@ def test_bundles_copy_files_and_write_cards(tmp_path):
     data = build_dataset_bundle(build, tmp_path / "d")
     card = (data.folder / "README.md").read_text()
     assert "test_core.jsonl" in data.files
+    assert "test_core_translated.jsonl" in data.files
     assert "| train | 1 |" in card
     assert "| secret_leak | 2 | 0 | 3 |" in card  # per-type support across splits
     assert "coding-09" in card and "glm-5.3-flash" in card
@@ -78,6 +79,8 @@ def test_dataset_card_declares_splits_so_test_core_is_not_merged_into_test():
     assert "- split: test\n    path: test.jsonl" in header
     assert "- split: validation\n    path: val.jsonl" in header
     assert "config_name: test_core" in header and "path: test_core.jsonl" in header
+    assert "config_name: test_core_translated" in header
+    assert "translation:<language>" in card
 
 
 def test_model_card_names_the_label_version_the_adapter_trained_on():
