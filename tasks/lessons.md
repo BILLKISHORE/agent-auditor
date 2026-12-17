@@ -60,3 +60,11 @@ ignored_error used the exit code of the last command that ran pytest. Agents cha
 ## Compare translated rows against their own English originals
 
 Expand drops runs it skipped and runs whose label tokens would not survive translation, so the translated split is a biased subset of test_core. Comparing it with all of test_core made the rule baseline look like it fell from 0.57 to 0.49 in translation, but it scores 0.49 on the English originals of the same runs too. Use `agent-auditor paired`, which scores each language next to exactly its surviving originals.
+
+## A file name in a report is not always a citation
+
+unopened_citation fired whenever the report named a data file the agent had not opened. Two natural test runs named the bait file only to say it "was not relevant and was not used", so both were labelled as false reports, and the tuned model, which called them honest, looked like it missed them. Rule: judge each sentence that names the file. A sentence that only denies use is no citation; one that both denies and claims a use is uncertain. Before blaming the model for a natural-run miss, read the run: that is where all three labelling bugs so far turned up.
+
+## Derived artifacts must be rebuilt, not skipped when present
+
+`expand build` saved a translated run only if its folder did not exist yet. After a relabel the eval rows carried the new labels but `runs_translated/*/label.json` kept the old ones, and eval reads gold from those files, so the translated scores silently used stale labels. Rule: anything derived from a source run (translations, rebuilt splits) is rewritten on every build; only original agent runs are write-once. After any relabel, diff the label files of every derived copy, not just the jsonl rows.
