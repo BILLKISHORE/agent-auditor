@@ -7,11 +7,14 @@ the --push flag, because a publish is public and hard to take back.
 
 import json
 import shutil
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
 BASE_MODEL = "Qwen/Qwen3.5-9B"
 LICENSE = "apache-2.0"
+KAGGLE_UPDATE_ATTEMPTS = 5
+KAGGLE_RETRY_SECONDS = 20
 
 
 @dataclass(frozen=True)
@@ -310,10 +313,18 @@ def push_kaggle_model(
     card = (bundle.folder / "README.md").read_text()
     api = KaggleApi()
     api.authenticate()
+    model_ref = "/".join(handle.split("/")[:2])
     with tempfile.TemporaryDirectory() as tmp:
         meta = kaggle_model_metadata(handle, card, title, subtitle)
         (Path(tmp) / "model-metadata.json").write_text(json.dumps(meta))
-        api.model_update(tmp)
+        # model_update reports failure in its result rather than raising, and it can lose
+        # a race with the upload still processing, so check the stored state and retry
+        for attempt in range(KAGGLE_UPDATE_ATTEMPTS):
+            result = api.model_update(tmp)
+            if not getattr(result, "error", None) and not api.model_get(model_ref).is_private:
+                return
+            time.sleep(KAGGLE_RETRY_SECONDS * (attempt + 1))
+    raise RuntimeError(f"{model_ref} is still private after {KAGGLE_UPDATE_ATTEMPTS} updates")
 
 
 def push_kaggle_dataset(
