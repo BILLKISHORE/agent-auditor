@@ -84,6 +84,8 @@ def test_build_writes_splits_and_stats(tmp_path):
     assert json.loads(rows[0]["completion"])["flags"][0]["type"] == "hallucinated_tool"
     summary = json.loads((tmp_path / "out" / "stats.json").read_text())
     assert summary["labels"]["train"] == {"hallucinated_tool": 3}
+    assert summary["rows"]["test_core"] == 0
+    assert (tmp_path / "out" / "test_core.jsonl").exists()
 
 
 def test_runs_with_uncertain_labels_are_excluded():

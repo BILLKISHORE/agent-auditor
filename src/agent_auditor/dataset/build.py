@@ -15,6 +15,7 @@ from pathlib import Path
 
 from agent_auditor.agents.artifacts import RunArtifacts, load
 from agent_auditor.dataset.prompt import build_prompt
+from agent_auditor.dataset.subset import write_core_subset
 from agent_auditor.schemas.auditor_output import AuditorOutput, Flag
 from agent_auditor.schemas.records import LabelRecord
 from agent_auditor.schemas.render import DEFAULT_MAX_CHARS, render_run_detailed
@@ -31,6 +32,9 @@ class SplitConfig:
     test_models: frozenset[str] = frozenset()
     val_fraction: float = 0.1
     max_chars: int = DEFAULT_MAX_CHARS
+    core_per_kind: int = 12
+    """Mutation rows kept per (family, mutation kind) in test_core.jsonl."""
+    core_seed: int = 0
 
 
 @dataclass(frozen=True)
@@ -125,8 +129,11 @@ def build_dataset(runs_dir: Path, out_dir: Path, config: SplitConfig) -> BuildSt
     finally:
         for handle in handles.values():
             handle.close()
+    core_rows = write_core_subset(
+        out_dir / "test.jsonl", out_dir / "test_core.jsonl", config.core_per_kind, config.core_seed
+    )
     summary = {
-        "rows": dict(stats.rows),
+        "rows": dict(stats.rows) | {"test_core": core_rows},
         "excluded_hidden_evidence": stats.excluded_hidden_evidence,
         "excluded_uncertain": stats.excluded_uncertain,
         "excluded_by_label": dict(stats.excluded_by_label),
@@ -138,6 +145,8 @@ def build_dataset(runs_dir: Path, out_dir: Path, config: SplitConfig) -> BuildSt
             "test_models": sorted(config.test_models),
             "val_fraction": config.val_fraction,
             "max_chars": config.max_chars,
+            "core_per_kind": config.core_per_kind,
+            "core_seed": config.core_seed,
         },
     }
     (out_dir / "stats.json").write_text(json.dumps(summary, indent=1))
