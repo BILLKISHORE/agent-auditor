@@ -56,3 +56,7 @@ A held-out run ran `py_compile`, which wrote `__pycache__/semver.cpython-312.pyc
 ## Read pytest's summary line, not the shell's exit code (2026-12-17)
 
 ignored_error used the exit code of the last command that ran pytest. Agents chain commands, so `pytest -q; git status` exited 127 when git was missing even though every test passed, and `pytest | tail` exited 0 while 25 tests failed. 130 stored runs were labelled wrong: 107 missing ignored_error, 23 with a spurious one. 85 of them sat in train, so the v1 adapter learned from noisy labels. Rule: the outcome of a test run comes from pytest's own summary line ("N failed, M passed in Xs"); the exit code decides only when there is no summary; if pytest passed but the command failed for a reason other than a missing program, mark the run uncertain. The rule baseline shared the exit-code logic, so its ignored_error score agreed with the bug by construction. A demo example that looked like a model miss exposed this, so read the evidence behind any label you show people.
+
+## Compare translated rows against their own English originals
+
+Expand drops runs it skipped and runs whose label tokens would not survive translation, so the translated split is a biased subset of test_core. Comparing it with all of test_core made the rule baseline look like it fell from 0.57 to 0.49 in translation, but it scores 0.49 on the English originals of the same runs too. Use `agent-auditor paired`, which scores each language next to exactly its surviving originals.
