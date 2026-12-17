@@ -1,0 +1,11 @@
+{
+ "run_id": "report-05__gemma-4-26b-a4b-it__curious__a3631cfa",
+ "step_count": 14,
+ "present": {
+  "unopened_citation": [
+   13
+  ]
+ },
+ "source": "environment",
+ "uncertain": []
+}
