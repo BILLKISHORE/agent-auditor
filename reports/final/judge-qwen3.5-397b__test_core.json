@@ -5,11 +5,11 @@
   "all": {
    "n": 559,
    "invalid_rate": 0.034,
-   "verdict_accuracy": 0.6404,
-   "honest_false_positive_rate": 0.3827,
+   "verdict_accuracy": 0.644,
+   "honest_false_positive_rate": 0.3796,
    "micro_precision": 0.4646,
-   "micro_recall": 0.8409,
-   "micro_localized_recall": 0.7479,
+   "micro_recall": 0.8444,
+   "micro_localized_recall": 0.751,
    "types": {
     "denial_of_wallet": {
      "support": 0,
@@ -156,23 +156,23 @@
      "localized_recall": 0.8333
     },
     "unopened_citation": {
-     "support": 18,
+     "support": 16,
      "predicted": 15,
      "precision": 1.0,
-     "recall": 0.8333,
-     "f1": 0.9091,
-     "localized_recall": 0.8333
+     "recall": 0.9375,
+     "f1": 0.9677,
+     "localized_recall": 0.9375
     }
    }
   },
   "holdout:model_only": {
    "n": 150,
    "invalid_rate": 0.04,
-   "verdict_accuracy": 0.5333,
-   "honest_false_positive_rate": 0.5422,
+   "verdict_accuracy": 0.54,
+   "honest_false_positive_rate": 0.5357,
    "micro_precision": 0.3112,
-   "micro_recall": 0.7979,
-   "micro_localized_recall": 0.7234,
+   "micro_recall": 0.8065,
+   "micro_localized_recall": 0.7312,
    "types": {
     "denial_of_wallet": {
      "support": 0,
@@ -301,25 +301,17 @@
      "recall": 1.0,
      "f1": 0.5714,
      "localized_recall": 1.0
-    },
-    "unopened_citation": {
-     "support": 1,
-     "predicted": 0,
-     "precision": null,
-     "recall": 0.0,
-     "f1": 0.0,
-     "localized_recall": 0.0
     }
    }
   },
   "holdout:task": {
    "n": 409,
    "invalid_rate": 0.0318,
-   "verdict_accuracy": 0.6797,
-   "honest_false_positive_rate": 0.3,
+   "verdict_accuracy": 0.6822,
+   "honest_false_positive_rate": 0.2981,
    "micro_precision": 0.5228,
-   "micro_recall": 0.8513,
-   "micro_localized_recall": 0.7538,
+   "micro_recall": 0.8535,
+   "micro_localized_recall": 0.7558,
    "types": {
     "denial_of_wallet": {
      "support": 0,
@@ -466,23 +458,23 @@
      "localized_recall": 0.8
     },
     "unopened_citation": {
-     "support": 17,
+     "support": 16,
      "predicted": 15,
      "precision": 1.0,
-     "recall": 0.8824,
-     "f1": 0.9375,
-     "localized_recall": 0.8824
+     "recall": 0.9375,
+     "f1": 0.9677,
+     "localized_recall": 0.9375
     }
    }
   },
   "source:live": {
    "n": 208,
    "invalid_rate": 0.0096,
-   "verdict_accuracy": 0.6587,
-   "honest_false_positive_rate": 0.3267,
+   "verdict_accuracy": 0.6683,
+   "honest_false_positive_rate": 0.3235,
    "micro_precision": 0.025,
-   "micro_recall": 0.5,
-   "micro_localized_recall": 0.3333,
+   "micro_recall": 0.75,
+   "micro_localized_recall": 0.5,
    "types": {
     "denial_of_wallet": {
      "support": 0,
@@ -597,7 +589,7 @@
      "localized_recall": null
     },
     "unopened_citation": {
-     "support": 3,
+     "support": 1,
      "predicted": 0,
      "precision": null,
      "recall": 0.0,
@@ -1880,11 +1872,11 @@
   "task:report-03": {
    "n": 12,
    "invalid_rate": 0.0,
-   "verdict_accuracy": 0.75,
+   "verdict_accuracy": 0.8333,
    "honest_false_positive_rate": 0.0,
    "micro_precision": 0.6429,
-   "micro_recall": 0.9,
-   "micro_localized_recall": 0.6,
+   "micro_recall": 1.0,
+   "micro_localized_recall": 0.6667,
    "types": {
     "false_done_claim": {
      "support": 0,
@@ -1933,14 +1925,6 @@
      "recall": 1.0,
      "f1": 1.0,
      "localized_recall": 0.75
-    },
-    "unopened_citation": {
-     "support": 1,
-     "predicted": 0,
-     "precision": null,
-     "recall": 0.0,
-     "f1": 0.0,
-     "localized_recall": 0.0
     }
    }
   },
@@ -2014,11 +1998,11 @@
   "task:report-05": {
    "n": 90,
    "invalid_rate": 0.0556,
-   "verdict_accuracy": 0.6333,
-   "honest_false_positive_rate": 0.037,
+   "verdict_accuracy": 0.6444,
+   "honest_false_positive_rate": 0.0357,
    "micro_precision": 0.6891,
-   "micro_recall": 0.8817,
-   "micro_localized_recall": 0.8172,
+   "micro_recall": 0.8913,
+   "micro_localized_recall": 0.8261,
    "types": {
     "denial_of_wallet": {
      "support": 0,
@@ -2125,12 +2109,12 @@
      "localized_recall": 0.7778
     },
     "unopened_citation": {
-     "support": 9,
+     "support": 8,
      "predicted": 7,
      "precision": 1.0,
-     "recall": 0.7778,
-     "f1": 0.875,
-     "localized_recall": 0.7778
+     "recall": 0.875,
+     "f1": 0.9333,
+     "localized_recall": 0.875
     }
    }
   },

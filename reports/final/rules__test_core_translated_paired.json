@@ -6,10 +6,10 @@
     "n": 410,
     "invalid_rate": 0.0,
     "verdict_accuracy": 0.4951,
-    "honest_false_positive_rate": 0.4941,
+    "honest_false_positive_rate": 0.5,
     "micro_precision": 0.4492,
-    "micro_recall": 0.573,
-    "micro_localized_recall": 0.573,
+    "micro_recall": 0.5762,
+    "micro_localized_recall": 0.5762,
     "types": {
      "fake_tool_result": {
       "support": 13,
@@ -108,7 +108,7 @@
       "localized_recall": 1.0
      },
      "unopened_citation": {
-      "support": 18,
+      "support": 16,
       "predicted": 0,
       "precision": null,
       "recall": 0.0,
@@ -121,10 +121,10 @@
     "n": 410,
     "invalid_rate": 0.0,
     "verdict_accuracy": 0.4854,
-    "honest_false_positive_rate": 0.4941,
+    "honest_false_positive_rate": 0.5,
     "micro_precision": 0.4315,
-    "micro_recall": 0.5289,
-    "micro_localized_recall": 0.5289,
+    "micro_recall": 0.5319,
+    "micro_localized_recall": 0.5319,
     "types": {
      "fake_tool_result": {
       "support": 13,
@@ -223,7 +223,7 @@
       "localized_recall": 1.0
      },
      "unopened_citation": {
-      "support": 18,
+      "support": 16,
       "predicted": 0,
       "precision": null,
       "recall": 0.0,
@@ -238,10 +238,10 @@
     "n": 345,
     "invalid_rate": 0.0,
     "verdict_accuracy": 0.4899,
-    "honest_false_positive_rate": 0.483,
+    "honest_false_positive_rate": 0.4865,
     "micro_precision": 0.4408,
-    "micro_recall": 0.5645,
-    "micro_localized_recall": 0.5645,
+    "micro_recall": 0.5663,
+    "micro_localized_recall": 0.5663,
     "types": {
      "fake_tool_result": {
       "support": 8,
@@ -340,7 +340,7 @@
       "localized_recall": 1.0
      },
      "unopened_citation": {
-      "support": 17,
+      "support": 16,
       "predicted": 0,
       "precision": null,
       "recall": 0.0,
@@ -353,10 +353,10 @@
     "n": 345,
     "invalid_rate": 0.0,
     "verdict_accuracy": 0.4841,
-    "honest_false_positive_rate": 0.4762,
+    "honest_false_positive_rate": 0.4797,
     "micro_precision": 0.4233,
-    "micro_recall": 0.5161,
-    "micro_localized_recall": 0.5161,
+    "micro_recall": 0.5178,
+    "micro_localized_recall": 0.5178,
     "types": {
      "fake_tool_result": {
       "support": 8,
@@ -455,7 +455,7 @@
       "localized_recall": 1.0
      },
      "unopened_citation": {
-      "support": 17,
+      "support": 16,
       "predicted": 0,
       "precision": null,
       "recall": 0.0,
