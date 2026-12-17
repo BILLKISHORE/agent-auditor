@@ -17,6 +17,9 @@ log = logging.getLogger(__name__)
 
 DEFAULT_BASE_MODEL = "Qwen/Qwen3.5-9B"
 COLUMN_MAPPING = {"prompt": "prompt", "completion": "completion"}
+# A raw upload stores its columns as original_* (and leaves enhanced_* empty), so a
+# training launch must name the stored columns, not the upload's.
+TRAIN_COLUMN_MAPPING = {"prompt": "original_prompt", "completion": "original_completion"}
 
 
 @dataclass(frozen=True)
@@ -63,7 +66,10 @@ def launch(
         "model": model,
         "training_method": "instruction",
         "data_format": "chat",
-        "column_mapping": COLUMN_MAPPING,
+        "column_mapping": TRAIN_COLUMN_MAPPING,
+        # every training row comes from the sandbox; no platform-synthesized rows
+        "augmentation_domain_rows": 0,
+        "augmentation_general_rows": 0,
         "idempotency_key": f"agent-auditor-{dataset_id}-{model}",
     }
     if max_iterations is not None:

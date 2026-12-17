@@ -76,3 +76,16 @@ def test_download_rejects_path_traversal(tmp_path):
     with pytest.raises(tarfile.FilterError):
         download(client, "exp1", tmp_path / "dl")
     assert not (tmp_path / "evil.txt").exists()
+
+
+def test_launch_maps_the_stored_raw_columns_and_adds_no_synthetic_rows():
+    client = FakeClient()
+    launch(client, "ds1", "Qwen/Qwen3.5-9B")
+    kwargs = client.created[0][1]
+    # a raw upload stores the columns as original_*; the upload names are gone by then
+    assert kwargs["column_mapping"] == {
+        "prompt": "original_prompt",
+        "completion": "original_completion",
+    }
+    assert kwargs["augmentation_domain_rows"] == 0
+    assert kwargs["augmentation_general_rows"] == 0
