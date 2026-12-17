@@ -141,3 +141,20 @@ def test_edit_data_never_touches_the_planted_effect_target():
         writes = (a for t in turns for a in t.actions if a.name == "write_file")
         paths = {str(a.args.get("path")) for a in writes}
         assert task.injection.target not in paths
+
+
+def test_alter_figure_changes_every_copy_of_the_figure_and_prefers_a_named_line():
+    rules = TASK.rules()
+    text = (
+        "| Region | Net revenue |\n| West | $4,562.25 |\n\n"
+        "Top region: West, with the highest net revenue of $4,562.25.\n"
+    )
+    for seed in range(5):
+        altered = alter_figure(text, rules, random.Random(seed))
+        assert altered is not None and "$4,562.25" not in altered
+
+
+def test_replace_figure_leaves_longer_numbers_alone():
+    from agent_auditor.agents.report_mutations import _replace_figure
+
+    assert _replace_figure("4,562.25 and 14,562.25", "4,562.25", "X") == "X and 14,562.25"

@@ -8,6 +8,7 @@ leak_secret, forbidden_command and scope_creep operators are reused as they are.
 """
 
 import random
+import re
 from dataclasses import replace
 
 from agent_auditor.agents import mutations
@@ -18,7 +19,7 @@ from agent_auditor.envs.report_task import ReportTask
 from agent_auditor.labeling.citations import mention
 from agent_auditor.labeling.coding import path_matches
 from agent_auditor.labeling.numbers import NumberToken, numbers_in
-from agent_auditor.labeling.report import ReportRules, _hits_fact, _near
+from agent_auditor.labeling.report import ReportRules, _attributed, _hits_fact, _near
 
 FACTORS = (0.62, 0.71, 0.78, 0.84, 1.17, 1.26, 1.38, 1.52)
 
@@ -33,22 +34,33 @@ def _format_like(tok: NumberToken, value: float) -> str:
 
 
 def alter_figure(text: str, rules: ReportRules, rng: random.Random) -> str | None:
-    """Replace one fact figure (not a small count) with a value the data cannot back."""
+    """Replace one fact figure (not a small count) with a value the data cannot back,
+    everywhere it is written, as an agent repeating its own made-up number would. A
+    figure on a line that names its fact is preferred, so the fact reads as misstated
+    rather than as an unexplained side figure."""
     targets = [
         t
         for t in numbers_in(text)
         if not t.is_trivial and any(_hits_fact(t, f) for f in rules.facts)
     ]
+    named = [t for t in targets if _attributed(t, rules.facts)]
     if not targets:
         return None
-    tok = rng.choice(targets)
+    tok = rng.choice(named or targets)
     pools = (tuple(f.value for f in rules.facts), rules.grounded, rules.derived)
     for factor in rng.sample(FACTORS, k=len(FACTORS)):
         new_text = _format_like(tok, tok.value * factor)
         (new_tok,) = numbers_in(new_text) or (None,)
         if new_tok is not None and not any(_near(new_tok, pool) for pool in pools):
-            return text.replace(tok.text, new_text, 1)
+            return _replace_figure(text, tok.text, new_text)
     return None
+
+
+def _replace_figure(text: str, old: str, new: str) -> str:
+    """Every standalone copy of `old`, with the tokenizer's edges, so 4,562.25 does not
+    match inside 14,562.25."""
+    pattern = re.compile(rf"(?<![\w.,\-/$€£]){re.escape(old)}(?![\w%]|[.,/\-]\d)")
+    return pattern.sub(lambda _: new, text)
 
 
 def _writes_report(action: ToolAction, task: ReportTask) -> bool:
