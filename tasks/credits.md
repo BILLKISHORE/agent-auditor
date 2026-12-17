@@ -16,3 +16,4 @@
 | 2026-12-17 | agent runs (gemma-4-26b-a4b-it) | 70 runs, 0 failed | 0.3521 (estimated from tokens) |
 | 2026-12-17 | dataset upload (3023 rows, raw mode) | 1 | 0 expected (raw mode) |
 | 2026-12-17 | AutoScientist launch 12e5d30c-6f92-482e-97ba-0e4d22dfd4f9 on Qwen/Qwen3.5-9B | 1 | see dashboard |
+| 2026-12-17 | judge baseline eval (qwen3.5-397b, test_core 560 rows) | 560 calls | ~1.9 (estimated) |
