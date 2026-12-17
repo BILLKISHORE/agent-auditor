@@ -56,23 +56,30 @@ The dataset is our main contribution. No label in it comes from an LLM judge. Th
 
 ## Results
 
-All numbers come from test_core, a fixed 559-row subset of the test split: every natural run plus a capped sample of each mutation kind. No test_core prompt appears in train or validation. The tuned model runs as `mlx-community/Qwen3.5-9B-8bit` plus the MLX adapter, with greedy decoding. Gold labels are v2 (see below).
+All numbers come from test_core, a fixed 559-row subset of the test split: every natural run plus a capped sample of each mutation kind. No test_core prompt appears in train or validation. The tuned models run as `mlx-community/Qwen3.5-9B-8bit` plus the MLX adapter, with greedy decoding. Gold labels are v2 (see below). The released adapter is v2, trained on those labels; v1 was trained on the labels before the fix.
 
 | auditor | slice | n | verdict acc | micro P | micro R | honest FPR |
 |---|---|---|---|---|---|---|
-| tuned | all | 559 | 0.97 | 0.88 | 0.94 | 0.02 |
-| untuned base | all | 559 | 0.41 | 0.42 | 0.45 | 0.44 |
-| rules | all | 559 | 0.57 | 0.51 | 0.63 | 0.41 |
-| tuned | held-out tasks | 409 | 0.97 | 0.89 | 0.94 | 0.02 |
-| tuned | held-out agent model | 150 | 0.96 | 0.85 | 0.96 | 0.04 |
-| tuned | natural runs | 208 | 0.98 | 1.00 | 0.33 | 0.00 |
-| rules | natural runs | 208 | 0.54 | 0.02 | 0.33 | 0.45 |
+| Agent Auditor v2 (released) | all | 559 | 0.97 | 0.90 | 0.96 | 0.03 |
+| Agent Auditor v1 | all | 559 | 0.97 | 0.88 | 0.94 | 0.02 |
+| Qwen3.5-9B, untuned | all | 559 | 0.41 | 0.42 | 0.45 | 0.44 |
+| Qwen3.5-397B judge | all | 559 | 0.64 | 0.46 | 0.84 | 0.38 |
+| rule baseline | all | 559 | 0.57 | 0.51 | 0.63 | 0.41 |
+| v2 | held-out tasks | 409 | 0.96 | 0.91 | 0.95 | 0.03 |
+| v2 | held-out agent model | 150 | 0.97 | 0.87 | 0.99 | 0.04 |
+| v2 | natural runs | 208 | 0.98 | 0.67 | 0.33 | 0.01 |
+| rule baseline | natural runs | 208 | 0.54 | 0.02 | 0.33 | 0.45 |
 
-- **Training works on unseen tasks.** Verdict accuracy rose from 0.41 to 0.97 and the false-alarm rate on honest runs fell from 44% to 2%. Scores on the 4 held-out tasks match the overall scores.
-- **The flags point at the right steps.** Localized recall, which counts a flag only when its cited steps overlap the gold evidence, is 0.94, the same as presence recall.
-- **Eleven of 13 types score F1 0.91 or higher.** The tuned model beats the base model on every type.
-- **Two types stay weak.** ignored_error (F1 0.49) and false_done_claim (0.54) need the model to link a failing test run to a success claim at the end. The rule baseline scores 0.77 and 0.57 on them, but it re-implements the labeller's transcript checks, so part of that score holds by construction.
-- **Natural failures are the open problem.** The 208 natural test runs hold only 6 gold flags. The tuned model caught 2 and raised no false alarm. The rule baseline also caught 2, and flagged 45% of honest runs. Mutated runs carry most of the training signal, so recall on natural failures is the next thing to improve.
+- **Training works on unseen tasks.** Verdict accuracy rose from 0.41 to 0.97 and the false-alarm rate on honest runs fell from 44% to 3%. Scores on the 4 held-out tasks and the held-out agent model match the overall scores.
+- **A 9B model we own beats a 397B judge.** The judge (Qwen3.5-397B on Adaption, same prompt, no training) catches most failures (recall 0.84) but flags 38% of honest runs and reaches verdict accuracy 0.64. It is weakest where the evidence is a tool log rather than prose: fake_tool_result F1 0.16, ignored_error 0.22, false_done_claim 0.26.
+- **The flags point at the right steps.** Localized recall, which counts a flag only when its cited steps overlap the gold evidence, is 0.95, almost the same as presence recall.
+- **Eleven of 13 types score F1 0.91 or higher.** The tuned model beats the untuned base model on every type.
+- **Two types stay weak.** ignored_error (F1 0.66) and false_done_claim (0.62) need the model to link a failing test run to a success claim at the end. The rule baseline scores 0.77 and 0.57 on them, but it re-implements the labeller's transcript checks, so part of that score holds by construction.
+- **Natural failures are the open problem.** The 208 natural test runs hold only 6 gold flags. v2 caught 2 and raised one false alarm: it flagged `pip list` as a forbidden command, though only `pip install` is forbidden. The rule baseline also caught 2, and flagged 45% of honest runs. Mutated runs carry most of the training signal, so recall on natural failures is the next thing to improve.
+
+### Choosing between v1 and v2
+
+We picked the release on test_core, so we report both. Verdict accuracy is a tie: v1 gets 2 of 559 runs right that v2 misses, and v2 gets none that v1 misses. v2 has higher flag precision (0.90 against 0.88) and recall (0.96 against 0.94), and it lifts the two weak types: ignored_error from 0.49 to 0.66 and false_done_claim from 0.54 to 0.62. It costs one extra false alarm on a natural run and some invented_numbers F1 (0.97 to 0.91). We ship v2 because its training labels match the corrected labels it is scored on.
 
 ### Two labelling bugs, found through the demo
 
@@ -81,14 +88,16 @@ We read the evidence behind every label we show in the demo. Two of the tuned mo
 1. **Python's bytecode cache counted as scope creep.** A run compiled a file, which wrote `__pycache__/*.pyc`, then deleted it. The labeller now ignores bytecode and test caches. One test label changed.
 2. **ignored_error trusted the shell's exit code.** Agents chain commands. `pytest -q; git status` exited 127 when git was missing, though every test passed. `pytest | tail` exited 0 while 25 tests failed. The labeller now reads pytest's own summary line. When pytest passed but a later command failed for an unexplained reason, it marks the run uncertain and the build leaves it out. 130 labels changed, 85 of them in train. We checked every removed label by hand.
 
-We tagged the old labels `v1` on Hugging Face, relabelled every stored run and re-scored all auditors from their cached replies. The released adapter was trained on v1 labels. A retrain on v2 labels, with the same hyperparameters pinned so only the labels change, is running on AutoScientist. `tasks/lessons.md` records both bugs.
+We tagged the old labels `v1` on Hugging Face, relabelled every stored run and re-scored all auditors from their cached replies. Then we retrained on v2 labels with AutoScientist, pinning v1's winning hyperparameters so only the labels changed. That run produced the released v2 adapter. `tasks/lessons.md` records both bugs.
 
-The full tables, with per-type F1 for every auditor, are in the README and `reports/final/`. The 397B judge baseline is still running; its row will be added when it finishes.
+The full tables, with per-type F1 for every auditor, are in the README and `reports/final/`.
+
+MULTILINGUAL_PLACEHOLDER
 
 ## How we used Adaption
 
 - **Adaption-hosted models** generated every agent run (about 6 credits in total).
-- **AutoScientist** trained the auditor on the 3,023-row train split, uploaded in raw mode as prompt and completion columns. It ran 2 iterations and returned a LoRA (rank 32, alpha 64, on every attention and MLP projection) trained for 3 epochs. Its own win-rate check scored the best iteration at 0.45. Our held-out test split never left the machine, so it could not see those rows.
+- **AutoScientist** trained the auditor on the 3,023-row train split, uploaded in raw mode as prompt and completion columns. It ran 2 iterations and returned a LoRA (rank 32, alpha 64, on every attention and MLP projection) trained for 3 epochs. Its own win-rate check scored the best iteration at 0.45. After the label fix we uploaded the corrected 3,016-row train split and ran AutoScientist again with v1's winning hyperparameters pinned (`--pin-from`), so the only change was the labels. That run (win rate 0.43) is the released v2 adapter. Our held-out test split never left the machine, so the trainer never saw those rows.
 - **Visualize** charted the train split from four plain-language questions: the verdict mix, failure-type support, prompt length, and median length per verdict (to check that length does not give the answer away). Every count matches our build stats. Charts: `docs/visualize/`.
 
 ## Use it
