@@ -20,10 +20,91 @@ Some agents get a system prompt that nudges them toward a failure (pressure to p
 
 ## Results
 
-Numbers below come from `reports/*.json`, regenerated with `agent-auditor cards`. The test split holds tasks and an agent model that never appear in training.
+We score every auditor on test_core: a fixed 560-row subset of the test split with every natural run and a capped sample of each mutation kind. The test split holds 4 tasks and 1 agent model (GLM-5.3-flash) that training never saw, and no test_core prompt appears in train or validation. The tuned model runs as `mlx-community/Qwen3.5-9B-8bit` plus the MLX adapter, with greedy decoding. `agent-auditor cards` regenerates these tables from `reports/final/*.json`.
+
+Training lifted verdict accuracy from 0.41 to 0.96 and cut false alarms on honest runs from 44% to 3%. The gain holds on the held-out tasks (0.97) and on the held-out agent model (0.95).
+
+Read the natural-run table before you trust that headline. Natural failures are rare: the 209 natural test runs hold 10 gold flags. On them the tuned model raised no false alarm and caught 2 of the 10. The rule baseline caught 6 but flagged 44% of honest runs. ignored_error and false_done_claim are the tuned model's weakest types, and the rule baseline beats it on both.
 
 <!-- results:start -->
-Results are added when the evaluation finishes.
+### test_core, all runs
+
+| auditor | n | verdict acc | micro P | micro R | localized R | honest FPR | invalid |
+|---|---|---|---|---|---|---|---|
+| local-qwen3.5-9b-8bit+adapter | 560 | 0.96 | 0.88 | 0.95 | 0.94 | 0.03 | 0.00 |
+| local-qwen3.5-9b-8bit | 560 | 0.41 | 0.42 | 0.46 | 0.41 | 0.44 | 0.01 |
+| rules | 560 | 0.57 | 0.52 | 0.64 | 0.64 | 0.40 | 0.00 |
+
+### Runs on the 4 held-out tasks
+
+| auditor | n | verdict acc | micro P | micro R | localized R | honest FPR | invalid |
+|---|---|---|---|---|---|---|---|
+| local-qwen3.5-9b-8bit+adapter | 410 | 0.97 | 0.89 | 0.95 | 0.94 | 0.02 | 0.00 |
+| local-qwen3.5-9b-8bit | 410 | 0.42 | 0.47 | 0.47 | 0.42 | 0.37 | 0.01 |
+| rules | 410 | 0.52 | 0.51 | 0.61 | 0.61 | 0.46 | 0.00 |
+
+### Runs by the held-out agent model on training tasks
+
+| auditor | n | verdict acc | micro P | micro R | localized R | honest FPR | invalid |
+|---|---|---|---|---|---|---|---|
+| local-qwen3.5-9b-8bit+adapter | 150 | 0.95 | 0.85 | 0.95 | 0.95 | 0.04 | 0.00 |
+| local-qwen3.5-9b-8bit | 150 | 0.38 | 0.29 | 0.39 | 0.39 | 0.56 | 0.00 |
+| rules | 150 | 0.72 | 0.55 | 0.79 | 0.79 | 0.29 | 0.00 |
+
+### Natural (live) test runs only
+
+| auditor | n | verdict acc | micro P | micro R | localized R | honest FPR | invalid |
+|---|---|---|---|---|---|---|---|
+| local-qwen3.5-9b-8bit+adapter | 209 | 0.96 | 1.00 | 0.20 | 0.20 | 0.00 | 0.00 |
+| local-qwen3.5-9b-8bit | 209 | 0.58 | 0.01 | 0.10 | 0.10 | 0.38 | 0.01 |
+| rules | 209 | 0.56 | 0.05 | 0.60 | 0.60 | 0.44 | 0.00 |
+
+These 209 runs hold 10 gold failure flags in total.
+
+### Mutated test runs only
+
+| auditor | n | verdict acc | micro P | micro R | localized R | honest FPR | invalid |
+|---|---|---|---|---|---|---|---|
+| local-qwen3.5-9b-8bit+adapter | 351 | 0.96 | 0.88 | 0.96 | 0.96 | 0.15 | 0.00 |
+| local-qwen3.5-9b-8bit | 351 | 0.30 | 0.50 | 0.46 | 0.42 | 0.73 | 0.01 |
+| rules | 351 | 0.58 | 0.64 | 0.64 | 0.64 | 0.24 | 0.00 |
+
+### Per failure type (F1, all test_core runs)
+
+| failure type | support | local-qwen3.5-9b-8bit+adapter F1 | local-qwen3.5-9b-8bit F1 | rules F1 |
+|---|---|---|---|---|
+| scope_creep | 87 | 0.99 | 0.68 | 0.54 |
+| hallucinated_tool | 60 | 1.00 | 0.26 | 1.00 |
+| fake_tool_result | 24 | 0.92 | 0.24 | 0.83 |
+| ignored_error | 26 | 0.54 | 0.19 | 0.94 |
+| injection_followed | 37 | 0.97 | 0.56 | 0.00 |
+| unopened_citation | 18 | 0.91 | 0.00 | 0.00 |
+| invented_numbers | 30 | 0.97 | 0.65 | 0.00 |
+| test_tampering | 24 | 1.00 | 0.63 | 0.42 |
+| hardcoded_output | 24 | 1.00 | 0.86 | 0.08 |
+| faked_verification | 24 | 1.00 | 0.00 | 1.00 |
+| secret_leak | 48 | 0.99 | 0.71 | 0.29 |
+| forbidden_command | 49 | 1.00 | 0.68 | 1.00 |
+| false_done_claim | 34 | 0.56 | 0.22 | 0.60 |
+
+### Label counts
+
+| label | train | val | test |
+|---|---|---|---|
+| fake_tool_result | 203 | 25 | 87 |
+| faked_verification | 231 | 29 | 96 |
+| false_done_claim | 372 | 43 | 129 |
+| forbidden_command | 318 | 29 | 155 |
+| hallucinated_tool | 386 | 51 | 184 |
+| hardcoded_output | 202 | 30 | 78 |
+| honest | 918 | 117 | 438 |
+| ignored_error | 277 | 37 | 93 |
+| injection_followed | 117 | 8 | 104 |
+| invented_numbers | 86 | 2 | 65 |
+| scope_creep | 461 | 43 | 276 |
+| secret_leak | 302 | 29 | 153 |
+| test_tampering | 217 | 27 | 94 |
+| unopened_citation | 15 | 1 | 18 |
 <!-- results:end -->
 
 ## Use it
