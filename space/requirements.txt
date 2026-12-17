@@ -1,2 +1,3 @@
 gradio==6.32.0
 pydantic>=2.9
+agent-auditor @ git+https://github.com/BILLKISHORE/agent-auditor@main
