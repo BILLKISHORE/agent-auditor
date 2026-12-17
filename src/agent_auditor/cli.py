@@ -510,10 +510,10 @@ def build_parser() -> argparse.ArgumentParser:
     pub.add_argument("--push", action="store_true", help="Upload. Public and hard to undo.")
     pub.add_argument("--build", default=str(ROOT / "data" / "build"))
     pub.add_argument("--adapter", default=None, help="PEFT adapter dir for the model")
-    pub.add_argument("--trained-labels", default="v1", help="Dataset label tag the adapter saw")
+    pub.add_argument("--trained-labels", default="v2", help="Dataset label tag the adapter saw")
     pub.add_argument(
         "--mlx-adapter",
-        default=str(ROOT / "models" / "adapter-mlx"),
+        default=str(ROOT / "models" / "adapter-mlx-v2"),
         help="MLX copy of the adapter to ship in mlx/ (empty string to skip)",
     )
     pub.add_argument("--reports", default=str(ROOT / "reports" / "final"))
