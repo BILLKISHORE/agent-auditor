@@ -241,12 +241,13 @@ def _cmd_publish(args: argparse.Namespace) -> int:  # pragma: no cover - network
             sys.stderr.write("--adapter is required to publish the model\n")
             return 2
         from agent_auditor.dataset.prompt import INSTRUCTION
-        from agent_auditor.release.cards import load_reports, results_table
+        from agent_auditor.release.cards import load_reports, results_section
 
         reports = load_reports(sorted(Path(args.reports).glob(f"*__{args.split}.json")))
+        mlx = Path(args.mlx_adapter) if args.mlx_adapter else None
         bundle = publish.build_model_bundle(
-            Path(args.adapter), out, args.hf_repo, results_table(reports),
-            args.hf_dataset, INSTRUCTION,
+            Path(args.adapter), out, args.hf_repo, results_section(reports, None),
+            args.hf_dataset, INSTRUCTION, mlx_dir=mlx,
         )  # fmt: skip
     sys.stdout.write(f"{args.what} bundle at {bundle.folder}: {', '.join(bundle.files)}\n")
     if not args.push:
@@ -378,6 +379,11 @@ def build_parser() -> argparse.ArgumentParser:
     pub.add_argument("--push", action="store_true", help="Upload. Public and hard to undo.")
     pub.add_argument("--build", default=str(ROOT / "data" / "build"))
     pub.add_argument("--adapter", default=None, help="PEFT adapter dir for the model")
+    pub.add_argument(
+        "--mlx-adapter",
+        default=str(ROOT / "models" / "adapter-mlx"),
+        help="MLX copy of the adapter to ship in mlx/ (empty string to skip)",
+    )
     pub.add_argument("--reports", default=str(ROOT / "reports" / "final"))
     pub.add_argument("--split", default="test_core")
     pub.add_argument("--out", default=str(ROOT / "release"))
