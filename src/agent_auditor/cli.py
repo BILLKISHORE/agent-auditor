@@ -258,10 +258,16 @@ def _cmd_publish(args: argparse.Namespace) -> int:  # pragma: no cover - network
                 args.hf_repo, "model")  # fmt: skip
             sys.stdout.write(f"hf: {publish.push_hf(bundle, repo, kind)}\n")
         elif args.what == "dataset":
-            publish.push_kaggle_dataset(bundle, args.kaggle_dataset)
+            publish.push_kaggle_dataset(
+                bundle, args.kaggle_dataset, "Agent Audit Runs",
+                "AI agent runs with sandbox-derived failure labels and step evidence",
+            )  # fmt: skip
             sys.stdout.write(f"kaggle: https://www.kaggle.com/datasets/{args.kaggle_dataset}\n")
         else:
-            publish.push_kaggle_model(bundle, args.kaggle_model)
+            publish.push_kaggle_model(
+                bundle, args.kaggle_model, "Agent Auditor",
+                "Qwen3.5-9B LoRA that flags AI agent failures with step evidence",
+            )  # fmt: skip
             sys.stdout.write(f"kaggle: https://www.kaggle.com/models/{args.kaggle_model}\n")
     return 0
 
