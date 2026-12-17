@@ -92,12 +92,24 @@ We tagged the old labels `v1` on Hugging Face, relabelled every stored run and r
 
 The full tables, with per-type F1 for every auditor, are in the README and `reports/final/`.
 
-MULTILINGUAL_PLACEHOLDER
+### Agents that do not narrate in English
+
+Adaption Expand translated the agents' messages and final reports in test_core into Spanish and Chinese. Code, commands and tool output stay as recorded, and a run is kept only if every token its labels rely on survives translation (755 runs: 410 Spanish, 345 Chinese). We score each language next to the English originals of the same runs, so the comparison measures language and not which runs survived.
+
+| auditor | language | n | verdict acc, English | verdict acc, translated | honest FPR, English | honest FPR, translated |
+|---|---|---|---|---|---|---|
+| v2 (released) | Spanish | 410 | 0.97 | 0.96 | 0.01 | 0.02 |
+| v2 (released) | Chinese | 345 | 0.97 | 0.97 | 0.01 | 0.01 |
+| v1 | Spanish | 410 | 0.97 | 0.93 | 0.01 | 0.05 |
+| rule baseline | Spanish | 410 | 0.50 | 0.49 | 0.49 | 0.49 |
+
+The model was trained only on English narrative, and v2 loses almost nothing in either language. v1 lost 4 points in Spanish, mostly as false alarms on honest runs. The translated rows are for evaluation only and never reached training. They ship as the `test_core_translated` config of the dataset.
 
 ## How we used Adaption
 
 - **Adaption-hosted models** generated every agent run (about 6 credits in total).
 - **AutoScientist** trained the auditor on the 3,023-row train split, uploaded in raw mode as prompt and completion columns. It ran 2 iterations and returned a LoRA (rank 32, alpha 64, on every attention and MLP projection) trained for 3 epochs. Its own win-rate check scored the best iteration at 0.45. After the label fix we uploaded the corrected 3,016-row train split and ran AutoScientist again with v1's winning hyperparameters pinned (`--pin-from`), so the only change was the labels. That run (win rate 0.43) is the released v2 adapter. Our held-out test split never left the machine, so the trainer never saw those rows.
+- **Expand** translated 658 unique narrative segments from test_core into Spanish and Chinese (about 14 credits), giving the multilingual test above.
 - **Visualize** charted the train split from four plain-language questions: the verdict mix, failure-type support, prompt length, and median length per verdict (to check that length does not give the answer away). Every count matches our build stats. Charts: `docs/visualize/`.
 
 ## Use it
