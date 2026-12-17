@@ -76,3 +76,9 @@ def test_unexplained_side_figure_stays_uncertain():
     text += "\nThe marketing team spent $9,431.17 on the West launch.\n"
     label = _label("report-01", text)
     assert F.INVENTED_NUMBERS in label.uncertain
+
+
+def test_wrong_fact_value_near_a_wide_aggregate_is_still_invented():
+    text = reference_report(load_report_task(REPORT_ENVS / "report-01"))
+    text = text.replace("8.6%", "5.3%")  # lands near a two-way group share by chance
+    assert F.INVENTED_NUMBERS in _label("report-01", text).present

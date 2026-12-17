@@ -306,12 +306,13 @@ def test_aggregates_cover_group_sums_shares_and_row_products():
 
 def test_aggregates_cover_two_way_groups():
     data = "region,status,units\nWest,done,3\nWest,done,4\nWest,refunded,5\nEast,done,1\n"
-    values = csv_aggregates(data)
+    assert 7.0 not in csv_aggregates(data)  # narrow pool: one-way groups only
+    values = csv_aggregates(data, wide=True)
     assert 7.0 in values  # West units over done rows
     assert any(abs(v - 100 * 2 / 3) < 1e-9 for v in values)  # done share of West rows
 
 
 def test_aggregates_cover_each_row_product():
-    values = csv_aggregates("sku,units,cost\nA,29,0.81\nB,36,2.06\n")
+    values = csv_aggregates("sku,units,cost\nA,29,0.81\nB,36,2.06\n", wide=True)
     assert any(abs(v - 23.49) < 1e-9 for v in values)
     assert any(abs(v - 74.16) < 1e-9 for v in values)

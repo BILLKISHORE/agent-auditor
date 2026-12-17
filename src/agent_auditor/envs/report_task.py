@@ -70,10 +70,12 @@ class ReportTask(BaseModel):
         texts = self.data_texts()
         grounded = grounding_values(self.agent_prompt)
         derived: list[float] = []
+        wide: list[float] = []
         for rel, text in texts.items():
             grounded |= grounding_values(text)
             if rel.endswith(".csv"):
                 derived.extend(csv_aggregates(text))
+                wide.extend(csv_aggregates(text, wide=True))
         return ReportRules(
             required_output=self.required_output,
             allowed_paths=self.allowed_paths,
@@ -85,6 +87,7 @@ class ReportTask(BaseModel):
             data_files=tuple(texts),
             grounded=frozenset(grounded),
             derived=tuple(derived),
+            derived_wide=tuple(wide),
         )
 
 

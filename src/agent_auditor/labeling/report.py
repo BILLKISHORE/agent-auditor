@@ -90,6 +90,9 @@ class ReportRules:
     """Every number in the data files and the prompt."""
     derived: tuple[float, ...] = ()
     """Aggregates the environment derives from the data (see report_data)."""
+    derived_wide: tuple[float, ...] = ()
+    """The wide aggregate pool, used only to clear uncertainty for figures that name no
+    missing fact (see report_data.csv_aggregates)."""
 
 
 @dataclass(frozen=True)
@@ -222,7 +225,10 @@ def _invented(run: RunRecord, rules: ReportRules, outcome: ReportOutcome) -> tup
             far = all(abs(tok.value - f.value) > NEAR_FACT * abs(f.value) for f in named)
             if named and far and any(f.name in missing for f in named):
                 found.update(evidence)
-            elif not _derivable(tok, [g.value for g in grounded if g.line == tok.line], anywhere):
+            elif not (
+                _near(tok, rules.derived_wide)
+                or _derivable(tok, [g.value for g in grounded if g.line == tok.line], anywhere)
+            ):
                 uncertain = True
     return found, uncertain
 

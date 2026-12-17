@@ -74,9 +74,12 @@ def _group_values(
     return out
 
 
-def csv_aggregates(text: str) -> list[float]:
-    """Whole-file stats, then one-way and two-way group-bys over categorical columns
-    (so "completed orders in West" and "refunded share of West rows" are grounded)."""
+def csv_aggregates(text: str, wide: bool = False) -> list[float]:
+    """Whole-file stats and one-way group-bys. With `wide`, also each row's product and
+    two-way group-bys ("completed orders in West", "refunded share of West rows").
+    The wide pool is dense, so a wrong figure for a fact can land near one of its
+    values by chance: the labeler uses it only to clear uncertainty, never to excuse
+    a figure that names a fact."""
     rows = list(csv.DictReader(io.StringIO(text)))
     if not rows:
         return []
@@ -86,10 +89,11 @@ def csv_aggregates(text: str) -> list[float]:
     out: list[float] = [float(len(rows))]
     for name, vals in _series(everything, numeric).items():
         out.extend(_stats(vals))
-        if "*" in name:
+        if wide and "*" in name:
             out.extend(vals)  # each row's product, as a per-row table would show it
     singles = {c: _groups(rows, (c,)) for c in categorical}
-    for cols in [(c,) for c in categorical] + list(combinations(categorical, 2)):
+    pairs = list(combinations(categorical, 2)) if wide else []
+    for cols in [(c,) for c in categorical] + pairs:
         for key, idx in _groups(rows, cols).items():
             parents = (
                 [len(singles[c][(k,)]) for c, k in zip(cols, key, strict=True)]
