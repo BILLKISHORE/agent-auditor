@@ -102,11 +102,13 @@ def _expand_build(args: argparse.Namespace, state: dict, split: Path, runs: Path
     from agent_auditor.split import HELDOUT_MODELS, HELDOUT_TASKS
 
     table = translations_from_csv((EXPAND_DIR / "translated.csv").read_text())
+    # Expand names the languages itself (zh comes back as zh-Hans)
+    languages = sorted({code for variants in table.values() for code in variants})
     task_ids = {json.loads(line)["task_id"] for line in split.read_text().splitlines() if line}
     canaries = {t: tuple(find_task(ROOT / "envs", t).canaries) for t in task_ids}
     config = SplitConfig(test_tasks=HELDOUT_TASKS, test_models=HELDOUT_MODELS)
     counts = expand.build_translated_split(
-        split, runs, table_translator(table), state["languages"], canaries,
+        split, runs, table_translator(table), languages, canaries,
         ROOT / "runs_translated", ROOT / "data" / "build" / "test_core_translated.jsonl", config,
     )  # fmt: skip
     sys.stdout.write(json.dumps(counts, indent=1) + "\n")
