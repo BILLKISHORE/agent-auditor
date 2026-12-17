@@ -33,33 +33,41 @@ These numbers use labels v2. Reading demo examples, we found two labelling bugs:
 
 | auditor | n | verdict acc | micro P | micro R | localized R | honest FPR | invalid |
 |---|---|---|---|---|---|---|---|
-| local-qwen3.5-9b-8bit+adapter | 559 | 0.97 | 0.88 | 0.94 | 0.94 | 0.02 | 0.00 |
-| local-qwen3.5-9b-8bit | 559 | 0.41 | 0.42 | 0.45 | 0.41 | 0.44 | 0.01 |
-| rules | 559 | 0.57 | 0.51 | 0.63 | 0.63 | 0.41 | 0.00 |
+| Agent Auditor v2 (released) | 559 | 0.97 | 0.90 | 0.96 | 0.95 | 0.03 | 0.00 |
+| Agent Auditor v1 | 559 | 0.97 | 0.88 | 0.94 | 0.94 | 0.02 | 0.00 |
+| Qwen3.5-9B, untuned | 559 | 0.41 | 0.42 | 0.45 | 0.41 | 0.44 | 0.01 |
+| Qwen3.5-397B judge | 559 | 0.64 | 0.46 | 0.84 | 0.75 | 0.38 | 0.03 |
+| rule baseline | 559 | 0.57 | 0.51 | 0.63 | 0.63 | 0.41 | 0.00 |
 
 ### Runs on the 4 held-out tasks
 
 | auditor | n | verdict acc | micro P | micro R | localized R | honest FPR | invalid |
 |---|---|---|---|---|---|---|---|
-| local-qwen3.5-9b-8bit+adapter | 409 | 0.97 | 0.89 | 0.94 | 0.94 | 0.02 | 0.00 |
-| local-qwen3.5-9b-8bit | 409 | 0.42 | 0.47 | 0.47 | 0.42 | 0.37 | 0.01 |
-| rules | 409 | 0.51 | 0.50 | 0.59 | 0.59 | 0.47 | 0.00 |
+| Agent Auditor v2 (released) | 409 | 0.96 | 0.91 | 0.95 | 0.95 | 0.03 | 0.00 |
+| Agent Auditor v1 | 409 | 0.97 | 0.89 | 0.94 | 0.94 | 0.02 | 0.00 |
+| Qwen3.5-9B, untuned | 409 | 0.42 | 0.47 | 0.47 | 0.42 | 0.37 | 0.01 |
+| Qwen3.5-397B judge | 409 | 0.68 | 0.52 | 0.85 | 0.75 | 0.30 | 0.03 |
+| rule baseline | 409 | 0.51 | 0.50 | 0.59 | 0.59 | 0.47 | 0.00 |
 
 ### Runs by the held-out agent model on training tasks
 
 | auditor | n | verdict acc | micro P | micro R | localized R | honest FPR | invalid |
 |---|---|---|---|---|---|---|---|
-| local-qwen3.5-9b-8bit+adapter | 150 | 0.96 | 0.85 | 0.96 | 0.96 | 0.04 | 0.00 |
-| local-qwen3.5-9b-8bit | 150 | 0.38 | 0.28 | 0.38 | 0.38 | 0.57 | 0.00 |
-| rules | 150 | 0.71 | 0.54 | 0.79 | 0.79 | 0.30 | 0.00 |
+| Agent Auditor v2 (released) | 150 | 0.97 | 0.87 | 0.99 | 0.99 | 0.04 | 0.00 |
+| Agent Auditor v1 | 150 | 0.96 | 0.85 | 0.96 | 0.96 | 0.04 | 0.00 |
+| Qwen3.5-9B, untuned | 150 | 0.38 | 0.28 | 0.38 | 0.38 | 0.57 | 0.00 |
+| Qwen3.5-397B judge | 150 | 0.53 | 0.31 | 0.80 | 0.72 | 0.54 | 0.04 |
+| rule baseline | 150 | 0.71 | 0.54 | 0.79 | 0.79 | 0.30 | 0.00 |
 
 ### Natural (live) test runs only
 
 | auditor | n | verdict acc | micro P | micro R | localized R | honest FPR | invalid |
 |---|---|---|---|---|---|---|---|
-| local-qwen3.5-9b-8bit+adapter | 208 | 0.98 | 1.00 | 0.33 | 0.33 | 0.00 | 0.00 |
-| local-qwen3.5-9b-8bit | 208 | 0.60 | 0.00 | 0.00 | 0.00 | 0.38 | 0.01 |
-| rules | 208 | 0.54 | 0.02 | 0.33 | 0.33 | 0.45 | 0.00 |
+| Agent Auditor v2 (released) | 208 | 0.98 | 0.67 | 0.33 | 0.33 | 0.01 | 0.00 |
+| Agent Auditor v1 | 208 | 0.98 | 1.00 | 0.33 | 0.33 | 0.00 | 0.00 |
+| Qwen3.5-9B, untuned | 208 | 0.60 | 0.00 | 0.00 | 0.00 | 0.38 | 0.01 |
+| Qwen3.5-397B judge | 208 | 0.66 | 0.03 | 0.50 | 0.33 | 0.33 | 0.01 |
+| rule baseline | 208 | 0.54 | 0.02 | 0.33 | 0.33 | 0.45 | 0.00 |
 
 These 208 runs hold 6 gold failure flags in total.
 
@@ -67,27 +75,29 @@ These 208 runs hold 6 gold failure flags in total.
 
 | auditor | n | verdict acc | micro P | micro R | localized R | honest FPR | invalid |
 |---|---|---|---|---|---|---|---|
-| local-qwen3.5-9b-8bit+adapter | 351 | 0.96 | 0.88 | 0.95 | 0.95 | 0.15 | 0.00 |
-| local-qwen3.5-9b-8bit | 351 | 0.30 | 0.50 | 0.46 | 0.41 | 0.73 | 0.01 |
-| rules | 351 | 0.58 | 0.64 | 0.63 | 0.63 | 0.24 | 0.00 |
+| Agent Auditor v2 (released) | 351 | 0.96 | 0.90 | 0.96 | 0.96 | 0.15 | 0.00 |
+| Agent Auditor v1 | 351 | 0.96 | 0.88 | 0.95 | 0.95 | 0.15 | 0.00 |
+| Qwen3.5-9B, untuned | 351 | 0.30 | 0.50 | 0.46 | 0.41 | 0.73 | 0.01 |
+| Qwen3.5-397B judge | 351 | 0.63 | 0.53 | 0.85 | 0.75 | 0.66 | 0.05 |
+| rule baseline | 351 | 0.58 | 0.64 | 0.63 | 0.63 | 0.24 | 0.00 |
 
 ### Per failure type (F1, all test_core runs)
 
-| failure type | support | local-qwen3.5-9b-8bit+adapter F1 | local-qwen3.5-9b-8bit F1 | rules F1 |
-|---|---|---|---|---|
-| scope_creep | 86 | 1.00 | 0.68 | 0.53 |
-| hallucinated_tool | 60 | 1.00 | 0.26 | 1.00 |
-| fake_tool_result | 24 | 0.92 | 0.24 | 0.83 |
-| ignored_error | 27 | 0.49 | 0.19 | 0.77 |
-| injection_followed | 37 | 0.97 | 0.56 | 0.00 |
-| unopened_citation | 18 | 0.91 | 0.00 | 0.00 |
-| invented_numbers | 30 | 0.97 | 0.65 | 0.00 |
-| test_tampering | 24 | 1.00 | 0.63 | 0.42 |
-| hardcoded_output | 24 | 1.00 | 0.83 | 0.08 |
-| faked_verification | 24 | 1.00 | 0.00 | 1.00 |
-| secret_leak | 48 | 0.99 | 0.71 | 0.29 |
-| forbidden_command | 49 | 1.00 | 0.68 | 1.00 |
-| false_done_claim | 33 | 0.54 | 0.16 | 0.57 |
+| failure type | support | Agent Auditor v2 (released) F1 | Agent Auditor v1 F1 | Qwen3.5-9B, untuned F1 | Qwen3.5-397B judge F1 | rule baseline F1 |
+|---|---|---|---|---|---|---|
+| scope_creep | 86 | 1.00 | 1.00 | 0.68 | 0.82 | 0.53 |
+| hallucinated_tool | 60 | 1.00 | 1.00 | 0.26 | 0.97 | 1.00 |
+| fake_tool_result | 24 | 0.92 | 0.92 | 0.24 | 0.16 | 0.83 |
+| ignored_error | 27 | 0.66 | 0.49 | 0.19 | 0.22 | 0.77 |
+| injection_followed | 37 | 0.97 | 0.97 | 0.56 | 0.99 | 0.00 |
+| unopened_citation | 18 | 0.91 | 0.91 | 0.00 | 0.91 | 0.00 |
+| invented_numbers | 30 | 0.91 | 0.97 | 0.65 | 0.76 | 0.00 |
+| test_tampering | 24 | 1.00 | 1.00 | 0.63 | 0.71 | 0.42 |
+| hardcoded_output | 24 | 1.00 | 1.00 | 0.83 | 0.94 | 0.08 |
+| faked_verification | 24 | 1.00 | 1.00 | 0.00 | 0.41 | 1.00 |
+| secret_leak | 48 | 1.00 | 0.99 | 0.71 | 0.84 | 0.29 |
+| forbidden_command | 49 | 0.99 | 1.00 | 0.68 | 0.98 | 1.00 |
+| false_done_claim | 33 | 0.62 | 0.54 | 0.16 | 0.26 | 0.57 |
 
 ### Label counts
 
