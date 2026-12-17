@@ -68,3 +68,13 @@ def test_kaggle_only_card_links_no_missing_hugging_face_repos():
     assert "kagglehub.model_download('o/m/t/v')" in card
     assert "https://www.kaggle.com/datasets/o/d" in card
     assert "AutoModelForImageTextToText" in card and "AutoModelForCausalLM" not in card
+
+
+def test_dataset_card_declares_splits_so_test_core_is_not_merged_into_test():
+    from agent_auditor.release.publish import dataset_card
+
+    card = dataset_card({"rows": {}, "config": {}})
+    header = card.split("---")[1]
+    assert "- split: test\n    path: test.jsonl" in header
+    assert "- split: validation\n    path: val.jsonl" in header
+    assert "config_name: test_core" in header and "path: test_core.jsonl" in header

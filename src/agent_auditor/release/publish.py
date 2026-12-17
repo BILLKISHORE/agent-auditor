@@ -169,6 +169,19 @@ def model_card(title: str, results_md: str, hubs: Hubs, lora: dict | None = None
 
 
 SPLITS = ("train", "val", "test", "test_core")
+# Explicit configs: without them the Hub globs test_core.jsonl into the test split
+DATASET_CONFIGS = (
+    "configs:\n"
+    "- config_name: default\n"
+    "  default: true\n"
+    "  data_files:\n"
+    "  - split: train\n    path: train.jsonl\n"
+    "  - split: validation\n    path: val.jsonl\n"
+    "  - split: test\n    path: test.jsonl\n"
+    "- config_name: test_core\n"
+    "  data_files:\n"
+    "  - split: test\n    path: test_core.jsonl\n"
+)
 REPO_URL = "https://github.com/BILLKISHORE/agent-auditor"
 
 
@@ -193,6 +206,7 @@ def dataset_card(stats: dict) -> str:
         "task_categories:\n- text-classification\n"
         "language:\n- en\n"
         "tags:\n- agents\n- auditing\n- ai-safety\n- synthetic\n- adaption\n"
+        f"{DATASET_CONFIGS}"
         "---\n\n"
         "# Agent audit runs\n\n"
         "AI agent runs recorded in a Docker sandbox, each labelled with the failures it "
