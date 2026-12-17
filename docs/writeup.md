@@ -46,7 +46,7 @@ The dataset is our main contribution. No label in it comes from an LLM judge. Th
 
 ## Honest evaluation
 
-- **What is held out.** Test holds 4 tasks and 2 agent models that never appear in training. A run and all of its mutants share one split, so no near-duplicate crosses the boundary.
+- **What is held out.** Test holds 4 tasks and 1 agent model (GLM-5.3-flash) that never appear in training. A run and all of its mutants share one split, so no near-duplicate crosses the boundary.
 - **Separate wording.** Mutations on held-out tasks draw from separate pools of wording, commands and fake tool names, so the model cannot score by memorising strings.
 - **Metrics.** We report per-type precision, recall and F1, whether the cited steps are correct, verdict accuracy, the false-positive rate on honest runs and the invalid-output rate. Scores are split by natural versus mutated runs.
 - **Baselines.** The same test file scores three baselines:
