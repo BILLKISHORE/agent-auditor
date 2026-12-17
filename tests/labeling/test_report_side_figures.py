@@ -34,7 +34,7 @@ def test_per_region_refund_rates_beside_a_correct_refund_rate_are_not_invented()
     text += "\nRefund rate by region: North 6.9%, South 13.0%, East 11.6%, West 4.4%.\n"
     label = _label("report-01", text)
     assert F.INVENTED_NUMBERS not in label.present
-    assert F.INVENTED_NUMBERS not in label.uncertain  # two-way group shares ground them
+    assert F.INVENTED_NUMBERS in label.uncertain  # the wide pool never clears percents
 
 
 def test_department_payroll_beside_a_correct_payroll_is_not_invented():

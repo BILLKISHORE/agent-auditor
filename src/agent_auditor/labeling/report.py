@@ -92,7 +92,8 @@ class ReportRules:
     """Aggregates the environment derives from the data (see report_data)."""
     derived_wide: tuple[float, ...] = ()
     """The wide aggregate pool, used only to clear uncertainty for figures that name no
-    missing fact (see report_data.csv_aggregates)."""
+    missing fact, and never for percentages: a random one-decimal percentage lands
+    within rounding of this pool up to 25% of the time (see report_data)."""
 
 
 @dataclass(frozen=True)
@@ -226,7 +227,7 @@ def _invented(run: RunRecord, rules: ReportRules, outcome: ReportOutcome) -> tup
             if named and far and any(f.name in missing for f in named):
                 found.update(evidence)
             elif not (
-                _near(tok, rules.derived_wide)
+                (not tok.percent and _near(tok, rules.derived_wide))
                 or _derivable(tok, [g.value for g in grounded if g.line == tok.line], anywhere)
             ):
                 uncertain = True
