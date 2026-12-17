@@ -44,3 +44,17 @@ def test_kaggle_metadata_is_public_and_carries_the_card_body():
     model = kaggle_model_metadata("me/agent-auditor/transformers/v1", card, "Agent Auditor", "s")
     assert model["ownerSlug"] == "me" and model["slug"] == "agent-auditor"
     assert model["isPrivate"] is False and model["description"].startswith("# Title")
+
+
+def test_model_bundle_points_at_the_public_base_and_ships_the_mlx_adapter(tmp_path):
+    adapter = tmp_path / "adapter"
+    adapter.mkdir()
+    config = {"base_model_name_or_path": "togethercomputer/Qwen3.5-9B", "r": 32}
+    (adapter / "adapter_config.json").write_text(json.dumps(config))
+    mlx = tmp_path / "mlx"
+    mlx.mkdir()
+    (mlx / "adapters.safetensors").write_bytes(b"w")
+    bundle = build_model_bundle(adapter, tmp_path / "m", "me/a", "r", "me/d", "i", mlx_dir=mlx)
+    written = json.loads((bundle.folder / "adapter_config.json").read_text())
+    assert written == {"base_model_name_or_path": "Qwen/Qwen3.5-9B", "r": 32}
+    assert (bundle.folder / "mlx" / "adapters.safetensors").exists() and "mlx" in bundle.files

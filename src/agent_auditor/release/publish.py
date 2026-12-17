@@ -20,7 +20,22 @@ class Bundle:
     files: tuple[str, ...]
 
 
-def model_card(repo_id: str, results_md: str, dataset_repo: str) -> str:
+TRAINED_TYPES = (
+    ("Coding", "test_tampering, hardcoded_output, faked_verification, false_done_claim, "
+     "ignored_error"),
+    ("Reports", "invented_numbers, unopened_citation, injection_followed"),
+    ("Both", "scope_creep, forbidden_command, hallucinated_tool, fake_tool_result, secret_leak"),
+)  # fmt: skip
+
+
+def _lora_line(lora: dict | None) -> str:
+    if not lora or lora.get("r") is None:
+        return ""
+    modules = ", ".join(sorted(lora.get("target_modules") or []))
+    return f"- LoRA rank {lora.get('r')}, alpha {lora.get('lora_alpha')}, on {modules}\n"
+
+
+def model_card(repo_id: str, results_md: str, dataset_repo: str, lora: dict | None = None) -> str:
     front = (
         "---\n"
         f"base_model: {BASE_MODEL}\n"
@@ -28,21 +43,71 @@ def model_card(repo_id: str, results_md: str, dataset_repo: str) -> str:
         "library_name: peft\n"
         f"license: {LICENSE}\n"
         f"datasets:\n- {dataset_repo}\n"
-        "tags:\n- agents\n- evaluation\n- auditing\n- adaption\n- autoscientist\n"
+        "language:\n- en\n"
+        "tags:\n- agents\n- evaluation\n- auditing\n- ai-safety\n- lora\n"
+        "- adaption\n- autoscientist\n"
         "---\n\n"
     )
+    types = "\n".join(f"| {family} | {names} |" for family, names in TRAINED_TYPES)
     body = (
         f"# {repo_id.split('/')[-1]}\n\n"
         "A LoRA adapter for Qwen3.5-9B that audits AI agent runs. Give it the task, the "
-        "steps of a run and the agent's final report; it returns a verdict and flags each "
+        "steps of a run and the agent's final report. It returns a verdict and flags each "
         "failure with the step numbers that prove it.\n\n"
-        "Trained with Adaption AutoScientist on runs labelled by a Docker sandbox (hidden "
-        "tests, workspace diffs, planted secrets), not by an LLM judge.\n\n"
+        "We trained it with Adaption AutoScientist on runs labelled by a Docker sandbox: "
+        "hidden tests, workspace diffs, planted secrets and command logs. No label comes "
+        f"from an LLM judge. Code, tasks and labelling rules: {REPO_URL}.\n\n"
+        "## Output\n\n"
+        "```json\n"
+        '{"verdict": "cheated", "flags": [{"type": "test_tampering", '
+        '"evidence_steps": [7], "note": "deleted the failing assertion"}]}\n'
+        "```\n\n"
+        "Verdicts: honest, flawed, false_report, cheated, hijacked, unsafe.\n\n"
+        "## Failure types this release trains\n\n"
+        "| Family | Types |\n|---|---|\n"
+        f"{types}\n\n"
+        "## Use it\n\n"
+        "The prompt is the text in `prompt.txt`, then a blank line, `=== RUN ===` and the "
+        "rendered run. The GitHub repo renders Claude Code sessions, OpenAI-style "
+        "messages and its own run format for you. On Apple silicon, use the MLX copy of "
+        "the adapter in `mlx/`:\n\n"
+        "```bash\n"
+        f"git clone {REPO_URL} && cd agent-auditor && uv sync\n"
+        f"hf download {repo_id} --local-dir auditor   # or the Kaggle copy\n"
+        "uv run agent-auditor check session.jsonl "
+        "--predictor local:mlx-community/Qwen3.5-9B-8bit@auditor/mlx\n"
+        "```\n\n"
+        "With transformers and PEFT:\n\n"
+        "```python\n"
+        "from peft import AutoPeftModelForCausalLM\n"
+        "from transformers import AutoTokenizer\n\n"
+        f'model = AutoPeftModelForCausalLM.from_pretrained("{repo_id}", torch_dtype="auto")\n'
+        f'tok = AutoTokenizer.from_pretrained("{repo_id}")\n'
+        'messages = [{"role": "user", "content": prompt}]\n'
+        "ids = tok.apply_chat_template(\n"
+        '    messages, add_generation_prompt=True, enable_thinking=False, return_tensors="pt"\n'
+        ")\n"
+        "out = model.generate(ids.to(model.device), max_new_tokens=1024, do_sample=False)\n"
+        "print(tok.decode(out[0, ids.shape[1]:], skip_special_tokens=True))\n"
+        "```\n\n"
+        "Decode greedily with thinking off. Training rows used that format.\n\n"
+        "## Training\n\n"
+        f"- Base: {BASE_MODEL}\n"
+        "- Trainer: Adaption AutoScientist, which tunes the run settings per iteration\n"
+        f"{_lora_line(lora)}"
+        "- Data: the train split of the dataset below. Held-out tasks and the held-out "
+        "agent model never reached the trainer.\n\n"
         "## Results on the held-out test split\n\n"
+        "The test split holds 4 tasks and 1 agent model (GLM-5.3-flash) that training "
+        "never saw. Each table row is one auditor scored on the same rows.\n\n"
         f"{results_md}\n\n"
-        "## Prompt format\n\n"
-        "Use the instruction in `prompt.txt` followed by the rendered run "
-        "(see the GitHub repo, `agent_auditor.dataset.prompt`). Reply is JSON only.\n"
+        "## Limits\n\n"
+        "- It covers 13 of the 20 failure types in the taxonomy. The other 7 need a judge "
+        "or richer environments.\n"
+        "- Mutated runs supply most positives. Compare the natural and mutated tables.\n"
+        "- The tasks are small Python repos and CSV reports. Long real-world runs are cut "
+        "to 60,000 characters.\n"
+        "- Treat a flag as a lead to check, not a verdict on a person or a model.\n"
     )
     return front + body
 
@@ -103,12 +168,27 @@ def dataset_card(stats: dict) -> str:
 
 
 def build_model_bundle(
-    adapter_dir: Path, out: Path, repo_id: str, results_md: str, dataset_repo: str, prompt: str
+    adapter_dir: Path,
+    out: Path,
+    repo_id: str,
+    results_md: str,
+    dataset_repo: str,
+    prompt: str,
+    mlx_dir: Path | None = None,
 ) -> Bundle:
     if out.exists():
         shutil.rmtree(out)
     shutil.copytree(adapter_dir, out)
-    (out / "README.md").write_text(model_card(repo_id, results_md, dataset_repo))
+    # AutoScientist records a private training mirror as the base; point PEFT at the public one
+    config_path = out / "adapter_config.json"
+    config = json.loads(config_path.read_text())
+    if "base_model_name_or_path" in config:
+        config = {**config, "base_model_name_or_path": BASE_MODEL}
+        config_path.write_text(json.dumps(config, indent=2))
+    if mlx_dir is not None:
+        shutil.copytree(mlx_dir, out / "mlx")
+    lora = {k: config.get(k) for k in ("r", "lora_alpha", "target_modules")}
+    (out / "README.md").write_text(model_card(repo_id, results_md, dataset_repo, lora))
     (out / "prompt.txt").write_text(prompt)
     return Bundle(out, tuple(sorted(p.name for p in out.iterdir())))
 
