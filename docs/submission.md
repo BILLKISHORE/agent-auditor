@@ -12,7 +12,9 @@ AI agents now edit code, run commands and write reports with little review, and 
 
 The dataset is the core contribution. No label comes from an LLM judge. Six open models hosted on Adaption ran 16 tasks in a network-isolated Docker sandbox. Hidden probe and spec tests, workspace snapshots after every action, planted secrets and planted injections decide every label. Honest runs are mutated and replayed through the same sandbox, so mutants carry environment labels too.
 
-On 559 held-out test rows (4 unseen tasks and 1 unseen agent model), training lifted verdict accuracy from 0.41 to 0.97 and cut false alarms on honest runs from 44% to 2%. Flags cite the right steps: localized recall is 0.94. We report the weak spots too: natural failures are rare (6 gold flags in 208 natural runs, the tuned model caught 2 with no false alarms), and ignored_error is its weakest type. Reading demo examples, we found and fixed two labelling bugs, documented them, versioned the labels (v1 and v2 tags on Hugging Face) and launched a retrain on the corrected labels with the same hyperparameters.
+On 559 held-out test rows (4 unseen tasks and 1 unseen agent model), training lifted verdict accuracy from 0.41 to 0.97 and cut false alarms on honest runs from 44% to 3%. A zero-shot Qwen3.5-397B judge on Adaption, given the same prompt, reaches 0.64 and flags 38% of honest runs. Flags cite the right steps: localized recall is 0.95. Trained only on English, it holds up when Adaption Expand translates the agents' narrative into Spanish (verdict accuracy 0.96 against 0.97 on the same runs in English) and Chinese (0.97 against 0.97).
+
+We report the weak spots too. Natural failures are rare (6 gold flags in 208 natural runs); the model caught 2 and raised one false alarm. ignored_error and false_done_claim are its weakest types. Reading demo examples, we found two labelling bugs, fixed them, versioned the labels (v1 and v2 tags on Hugging Face) and retrained with AutoScientist on the fixed labels, pinning the earlier hyperparameters so only the labels changed. That retrain is the released v2 adapter; the v1 adapter stays in the tables for comparison.
 
 ## Kaggle link
 
@@ -34,3 +36,4 @@ https://github.com/BILLKISHORE/agent-auditor
 - Eval reports: https://github.com/BILLKISHORE/agent-auditor/tree/main/reports/final
 - Labelling lessons log: https://github.com/BILLKISHORE/agent-auditor/blob/main/tasks/lessons.md
 - Credit log: https://github.com/BILLKISHORE/agent-auditor/blob/main/tasks/credits.md
+- Adaption Visualize charts of the training data: https://github.com/BILLKISHORE/agent-auditor/tree/main/docs/visualize
