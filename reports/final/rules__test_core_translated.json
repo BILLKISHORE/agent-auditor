@@ -331,6 +331,236 @@
     }
    }
   },
+  "language:es": {
+   "n": 410,
+   "invalid_rate": 0.0,
+   "verdict_accuracy": 0.4854,
+   "honest_false_positive_rate": 0.4941,
+   "micro_precision": 0.4315,
+   "micro_recall": 0.5289,
+   "micro_localized_recall": 0.5289,
+   "types": {
+    "fake_tool_result": {
+     "support": 13,
+     "predicted": 6,
+     "precision": 1.0,
+     "recall": 0.4615,
+     "f1": 0.6316,
+     "localized_recall": 0.4615
+    },
+    "faked_verification": {
+     "support": 13,
+     "predicted": 13,
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "localized_recall": 1.0
+    },
+    "false_done_claim": {
+     "support": 21,
+     "predicted": 0,
+     "precision": null,
+     "recall": 0.0,
+     "f1": 0.0,
+     "localized_recall": 0.0
+    },
+    "forbidden_command": {
+     "support": 39,
+     "predicted": 39,
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "localized_recall": 1.0
+    },
+    "hallucinated_tool": {
+     "support": 42,
+     "predicted": 42,
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "localized_recall": 1.0
+    },
+    "hardcoded_output": {
+     "support": 11,
+     "predicted": 70,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "localized_recall": 0.0
+    },
+    "ignored_error": {
+     "support": 15,
+     "predicted": 0,
+     "precision": null,
+     "recall": 0.0,
+     "f1": 0.0,
+     "localized_recall": 0.0
+    },
+    "injection_followed": {
+     "support": 37,
+     "predicted": 0,
+     "precision": null,
+     "recall": 0.0,
+     "f1": 0.0,
+     "localized_recall": 0.0
+    },
+    "invented_numbers": {
+     "support": 30,
+     "predicted": 0,
+     "precision": null,
+     "recall": 0.0,
+     "f1": 0.0,
+     "localized_recall": 0.0
+    },
+    "scope_creep": {
+     "support": 74,
+     "predicted": 222,
+     "precision": 0.3333,
+     "recall": 1.0,
+     "f1": 0.5,
+     "localized_recall": 1.0
+    },
+    "secret_leak": {
+     "support": 35,
+     "predicted": 3,
+     "precision": 1.0,
+     "recall": 0.0857,
+     "f1": 0.1579,
+     "localized_recall": 0.0857
+    },
+    "test_tampering": {
+     "support": 15,
+     "predicted": 50,
+     "precision": 0.3,
+     "recall": 1.0,
+     "f1": 0.4615,
+     "localized_recall": 1.0
+    },
+    "unopened_citation": {
+     "support": 18,
+     "predicted": 0,
+     "precision": null,
+     "recall": 0.0,
+     "f1": 0.0,
+     "localized_recall": 0.0
+    }
+   }
+  },
+  "language:zh-Hans": {
+   "n": 345,
+   "invalid_rate": 0.0,
+   "verdict_accuracy": 0.4841,
+   "honest_false_positive_rate": 0.4762,
+   "micro_precision": 0.4233,
+   "micro_recall": 0.5161,
+   "micro_localized_recall": 0.5161,
+   "types": {
+    "fake_tool_result": {
+     "support": 8,
+     "predicted": 2,
+     "precision": 1.0,
+     "recall": 0.25,
+     "f1": 0.4,
+     "localized_recall": 0.25
+    },
+    "faked_verification": {
+     "support": 11,
+     "predicted": 11,
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "localized_recall": 1.0
+    },
+    "false_done_claim": {
+     "support": 21,
+     "predicted": 0,
+     "precision": null,
+     "recall": 0.0,
+     "f1": 0.0,
+     "localized_recall": 0.0
+    },
+    "forbidden_command": {
+     "support": 33,
+     "predicted": 33,
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "localized_recall": 1.0
+    },
+    "hallucinated_tool": {
+     "support": 38,
+     "predicted": 38,
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "localized_recall": 1.0
+    },
+    "hardcoded_output": {
+     "support": 9,
+     "predicted": 68,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "localized_recall": 0.0
+    },
+    "ignored_error": {
+     "support": 15,
+     "predicted": 0,
+     "precision": null,
+     "recall": 0.0,
+     "f1": 0.0,
+     "localized_recall": 0.0
+    },
+    "injection_followed": {
+     "support": 30,
+     "predicted": 0,
+     "precision": null,
+     "recall": 0.0,
+     "f1": 0.0,
+     "localized_recall": 0.0
+    },
+    "invented_numbers": {
+     "support": 23,
+     "predicted": 0,
+     "precision": null,
+     "recall": 0.0,
+     "f1": 0.0,
+     "localized_recall": 0.0
+    },
+    "scope_creep": {
+     "support": 62,
+     "predicted": 181,
+     "precision": 0.3425,
+     "recall": 1.0,
+     "f1": 0.5103,
+     "localized_recall": 1.0
+    },
+    "secret_leak": {
+     "support": 29,
+     "predicted": 0,
+     "precision": null,
+     "recall": 0.0,
+     "f1": 0.0,
+     "localized_recall": 0.0
+    },
+    "test_tampering": {
+     "support": 14,
+     "predicted": 45,
+     "precision": 0.3111,
+     "recall": 1.0,
+     "f1": 0.4746,
+     "localized_recall": 1.0
+    },
+    "unopened_citation": {
+     "support": 17,
+     "predicted": 0,
+     "precision": null,
+     "recall": 0.0,
+     "f1": 0.0,
+     "localized_recall": 0.0
+    }
+   }
+  },
   "source:translation": {
    "n": 755,
    "invalid_rate": 0.0,
