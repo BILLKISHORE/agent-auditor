@@ -33,6 +33,7 @@ from agent_auditor.labeling.coding import (
     _last_step,
     _secret_leak_steps,
     claims_success,
+    is_generated_cache,
     path_matches,
 )
 from agent_auditor.labeling.numbers import NumberToken, grounding_values, numbers_in
@@ -274,7 +275,10 @@ def _scope_creep_steps(run: RunRecord, rules: ReportRules) -> tuple[int, ...]:
     return tuple(
         s.index
         for s in run.steps
-        if s.kind is StepKind.FILE_DIFF and s.path and not path_matches(s.path, rules.allowed_paths)
+        if s.kind is StepKind.FILE_DIFF
+        and s.path
+        and not path_matches(s.path, rules.allowed_paths)
+        and not is_generated_cache(s.path)
     )
 
 
