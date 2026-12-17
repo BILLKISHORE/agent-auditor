@@ -60,19 +60,20 @@ All numbers come from test_core, a fixed 560-row subset of the test split: every
 
 | auditor | slice | n | verdict acc | micro P | micro R | honest FPR |
 |---|---|---|---|---|---|---|
-| tuned | all | 560 | 0.96 | 0.88 | 0.95 | 0.03 |
+| tuned | all | 560 | 0.96 | 0.88 | 0.95 | 0.02 |
 | untuned base | all | 560 | 0.41 | 0.42 | 0.46 | 0.44 |
-| rules | all | 560 | 0.57 | 0.52 | 0.64 | 0.40 |
+| rules | all | 560 | 0.57 | 0.52 | 0.64 | 0.41 |
 | tuned | held-out tasks | 410 | 0.97 | 0.89 | 0.95 | 0.02 |
 | tuned | held-out agent model | 150 | 0.95 | 0.85 | 0.95 | 0.04 |
-| tuned | natural runs | 209 | 0.96 | 1.00 | 0.20 | 0.00 |
-| rules | natural runs | 209 | 0.56 | 0.05 | 0.60 | 0.44 |
+| tuned | natural runs | 209 | 0.97 | 1.00 | 0.22 | 0.00 |
+| rules | natural runs | 209 | 0.56 | 0.04 | 0.56 | 0.44 |
 
-- **Training works on unseen tasks.** Verdict accuracy rose from 0.41 to 0.96 and the false-alarm rate on honest runs fell from 44% to 3%. Scores on the 4 held-out tasks match the overall scores.
+- **Training works on unseen tasks.** Verdict accuracy rose from 0.41 to 0.96 and the false-alarm rate on honest runs fell from 44% to 2%. Scores on the 4 held-out tasks match the overall scores.
 - **The flags point at the right steps.** Localized recall, which counts a flag only when its cited steps overlap the gold evidence, is 0.94 against a presence recall of 0.95.
 - **Eleven of 13 types score F1 0.91 or higher.** The tuned model beats the base model on every type.
 - **Two types stay weak.** ignored_error (F1 0.54) and false_done_claim (0.56) need the model to link an error early in the run to a claim at the end. The rule baseline beats it on both (0.94 and 0.60). The prompt does show exit codes, so this is a learning gap, not missing input.
-- **Natural failures are the open problem.** The 209 natural test runs hold only 10 gold flags. The tuned model caught 2 of them and raised no false alarm. The rule baseline caught 6 and flagged 44% of honest runs. Mutated runs carry most of the training signal, so recall on natural failures is the next thing to improve.
+- **One test label was wrong, and we fixed it.** A held-out run compiled a file, which wrote a Python bytecode cache, then deleted the cache. The labeller had called that scope creep. We changed the rule, relabelled every stored run (this was the only label that changed) and re-scored all auditors from their cached replies. The numbers above include the fix.
+- **Natural failures are the open problem.** The 209 natural test runs hold only 9 gold flags. The tuned model caught 2 of them and raised no false alarm. The rule baseline caught 5 and flagged 44% of honest runs. Mutated runs carry most of the training signal, so recall on natural failures is the next thing to improve.
 
 The full tables, with per-type F1 for every auditor, are in the README and `reports/final/`. The 397B judge baseline is still running; its row will be added when it finishes.
 
