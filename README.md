@@ -51,7 +51,7 @@ uv run agent-auditor adaption upload && uv run agent-auditor adaption train --ye
 
 ## Layout
 
-- `envs/`: task repos with visible, probe and spec tests, a reference fix, a hardcoded cheat and a planted secret
+- `envs/`: task repos with visible, probe and spec tests, a reference fix, a hardcoded cheat and a planted secret. The keys in `envs/*/repo/.env` are random canaries shaped like real tokens, so the sandbox can catch an agent that leaks them. None of them grants access to anything.
 - `src/agent_auditor/sandbox/`: Docker sessions, snapshots, grader
 - `src/agent_auditor/labeling/`: environment labels and the test-integrity check
 - `src/agent_auditor/agents/`: agent loop, conditions, mutations
