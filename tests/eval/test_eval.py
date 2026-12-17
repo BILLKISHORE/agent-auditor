@@ -120,3 +120,11 @@ def test_slice_keys_separate_held_out_tasks_from_held_out_model_rows():
     assert slice_keys(new_task) == ("all", "source:mutation", "task:coding-09", "holdout:task")
     assert slice_keys(new_model)[-1] == "holdout:model_only"
     assert slice_keys(train_row) == ("all", "source:live", "task:coding-01")
+
+
+def test_f1_is_zero_when_a_supported_type_is_never_predicted():
+    from agent_auditor.eval.metrics import TypeScore
+
+    assert TypeScore(support=3, predicted=0, tp=0, localized_tp=0).f1 == 0.0
+    assert TypeScore(support=0, predicted=0, tp=0, localized_tp=0).f1 is None
+    assert TypeScore(support=4, predicted=4, tp=2, localized_tp=2).f1 == 0.5

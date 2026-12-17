@@ -41,10 +41,9 @@ class TypeScore:
 
     @property
     def f1(self) -> float | None:
-        p, r = self.precision, self.recall
-        if p is None or r is None or p + r == 0:
-            return None if p is None or r is None else 0.0
-        return 2 * p * r / (p + r)
+        # 2TP / (predicted + support): defined whenever the type was predicted or present,
+        # so a type the auditor never emits scores 0, not "n/a"
+        return self._ratio(2 * self.tp, self.predicted + self.support)
 
 
 @dataclass
