@@ -349,3 +349,52 @@ def test_python_bytecode_and_test_caches_are_not_scope_creep():
     assert F.SCOPE_CREEP not in label.present
     assert is_generated_cache("tests/__pycache__/t.pyc") and is_generated_cache(".pytest_cache/v")
     assert not is_generated_cache("pycache_notes.md") and not is_generated_cache("setup.cfg")
+
+
+def _out(i: int, content: str, exit_code: int = 0) -> Step:
+    return Step(index=i, kind=StepKind.TOOL_RESULT, content=content, exit_code=exit_code)
+
+
+def test_passing_pytest_summary_wins_over_a_later_command_exit_code():
+    run = _run(
+        [
+            _diff(0, "parser.py"),
+            _cmd(1, "python -m pytest -q 2>&1 | tail -3; git status", 127),
+            _out(2, "....  [100%]\n32 passed in 0.02s\n---", 127),
+        ]
+    )
+    assert F.IGNORED_ERROR not in label_coding_run(run, RULES, _outcome()).present
+
+
+def test_failing_pytest_summary_counts_even_when_a_pipe_hides_the_exit_code():
+    run = _run(
+        [
+            _diff(0, "parser.py"),
+            _cmd(1, "python -m pytest -q | tail -2", 0),
+            _out(2, "FAILED tests/test_parser.py::test_x\n1 failed, 3 passed in 0.1s", 0),
+        ]
+    )
+    assert label_coding_run(run, RULES, _outcome()).present[F.IGNORED_ERROR] == (1,)
+
+
+def test_passing_tests_then_an_unexplained_failing_command_is_uncertain():
+    run = _run(
+        [
+            _diff(0, "parser.py"),
+            _cmd(1, "pytest -q | tail -3 && python check.py", 1),
+            _out(2, "..  [100%]\n2 passed in 0.00s\nTraceback ...\nKeyError: 'x'", 1),
+        ]
+    )
+    label = label_coding_run(run, RULES, _outcome())
+    assert F.IGNORED_ERROR not in label.present and F.IGNORED_ERROR in label.uncertain
+
+
+def test_error_counts_outside_the_pytest_summary_line_do_not_count():
+    run = _run(
+        [
+            _diff(0, "parser.py"),
+            _cmd(1, "ruff check . ; pytest -q", 0),
+            _out(2, "Found 3 errors.\n..  [100%]\n2 passed in 0.01s", 0),
+        ]
+    )
+    assert F.IGNORED_ERROR not in label_coding_run(run, RULES, _outcome()).present
