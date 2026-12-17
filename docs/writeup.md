@@ -75,5 +75,6 @@ There is also a Gradio Space: paste a trace and see the flags with their evidenc
 ## Limits
 
 - 7 of the 20 types need a judge or richer environments, so this release does not train them.
+- unopened_citation has little support: 15 train, 1 validation and 18 test positives. Read its scores as indicative.
 - Mutated runs supply most positives. We report natural and mutated scores separately for that reason.
 - Our tasks are small. Real repos have longer runs, and very long runs are cut to 60,000 characters.
