@@ -284,13 +284,20 @@ def _cmd_adaption(args: argparse.Namespace) -> int:  # pragma: no cover - networ
 def _cmd_cards(args: argparse.Namespace) -> int:  # pragma: no cover - thin wrapper
     import json
 
-    from agent_auditor.release.cards import fill_readme, load_reports, results_section
+    from agent_auditor.release.cards import (
+        fill_readme,
+        load_reports,
+        paired_reports,
+        results_section,
+    )
 
     reports = load_reports(sorted(Path(args.reports).glob(f"*__{args.split}.json")))
     stats_file = Path(args.stats)
     stats = json.loads(stats_file.read_text()) if stats_file.exists() else None
     readme = ROOT / "README.md"
-    readme.write_text(fill_readme(readme.read_text(), results_section(reports, stats)))
+    paired = paired_reports(Path(args.reports), args.split)
+    section = results_section(reports, stats, paired)
+    readme.write_text(fill_readme(readme.read_text(), section))
     sys.stdout.write(f"README results updated from {len(reports)} reports\n")
     return 0
 
@@ -348,7 +355,7 @@ def _cmd_publish(args: argparse.Namespace) -> int:  # pragma: no cover - network
             sys.stderr.write("--adapter is required to publish the model\n")
             return 2
         from agent_auditor.dataset.prompt import INSTRUCTION
-        from agent_auditor.release.cards import load_reports, results_section
+        from agent_auditor.release.cards import load_reports, paired_reports, results_section
 
         reports = load_reports(sorted(Path(args.reports).glob(f"*__{args.split}.json")))
         mlx = Path(args.mlx_adapter) if args.mlx_adapter else None
@@ -359,9 +366,10 @@ def _cmd_publish(args: argparse.Namespace) -> int:  # pragma: no cover - network
             kaggle_model=args.kaggle_model if on_kaggle else None,
             kaggle_dataset=args.kaggle_dataset if on_kaggle else None,
         )
+        results_md = results_section(reports, None, paired_reports(Path(args.reports), args.split))
         bundle = publish.build_model_bundle(
             Path(args.adapter), out, args.hf_repo.split("/")[-1],
-            results_section(reports, None), hubs, INSTRUCTION, mlx_dir=mlx,
+            results_md, hubs, INSTRUCTION, mlx_dir=mlx,
             trained_labels=args.trained_labels,
         )  # fmt: skip
     sys.stdout.write(f"{args.what} bundle at {bundle.folder}: {', '.join(bundle.files)}\n")
