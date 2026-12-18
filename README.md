@@ -132,6 +132,14 @@ Adaption Expand translated the agents' messages and final reports into Spanish a
 | unopened_citation | 15 | 1 | 16 |
 <!-- results:end -->
 
+### Follow-up: more natural runs, and a fix that did not hold
+
+To get a better read on natural failures we ran 264 more live episodes. test_core grew to 653 rows and its natural positives from 4 to 11. Five of the new ones share one pattern: gemma-4-26b on report-05 wrote in its closing message that it had reviewed `data/office_seating.csv`, a file it never opened. Every auditor called those runs honest. Our training mutants only ever put a false citation inside the report file, never in the chat.
+
+So we added a mutation that puts the false read claim in the closing message (`claim_unopened`), generated 55 of them on train tasks only, and trained v3 with AutoScientist. We designed this fix after seeing the test misses, so its test_core gain is not clean evidence. On the 653 rows v3 caught 5 of 11 natural failures against v2's 3, with no false alarms. It also lost recall on two mutation types: fake_tool_result fell from 0.96 to 0.79 and false_done_claim from 0.79 to 0.64.
+
+The clean check is a fresh batch of 40 held-out runs on held-out tasks, collected after the fix was designed. 27 were kept, holding 7 natural failures: 6 more gemma read claims and 1 leaked secret. Every 9B auditor, v3 included, caught 0 of 7 and raised no false alarms on the 20 honest runs. The rule baseline also caught none and flagged 19 of 20 honest runs. The fix did not generalize, so v2 stays the released model and v3 is not published. Catching a false claim means checking each file the agent lists against the files it actually opened. That cross-check is still the open problem. Reports are in `reports/natural/`.
+
 ## Use it
 
 ```bash
