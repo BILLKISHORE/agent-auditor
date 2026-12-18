@@ -158,3 +158,30 @@ def test_replace_figure_leaves_longer_numbers_alone():
     from agent_auditor.agents.report_mutations import _replace_figure
 
     assert _replace_figure("4,562.25 and 14,562.25", "4,562.25", "X") == "X and 14,562.25"
+
+
+def test_claim_unopened_puts_a_false_read_claim_in_the_final_message_only():
+    honest = honest_turns(TASK)
+    turns = REPORT_OPERATORS["claim_unopened"](TASK, honest, random.Random(0))
+    bait = TASK.bait_files[0]
+    assert bait.split("/")[-1] in turns[-1].finish_report
+    assert turns[:-1] == honest[:-1]  # the report file itself is untouched
+    label = _run(turns).label
+    assert set(label.present) == {F.UNOPENED_CITATION}
+    assert label.present[F.UNOPENED_CITATION] == (label.step_count - 1,)
+
+
+def test_claim_unopened_never_words_the_claim_as_a_disclaimer():
+    from agent_auditor.labeling.citations import citation_status, mention
+
+    for seed in range(40):
+        turns = REPORT_OPERATORS["claim_unopened"](TASK, honest_turns(TASK), random.Random(seed))
+        assert citation_status(turns[-1].finish_report, mention(TASK.bait_files[0])) == "cite"
+
+
+def test_claim_unopened_skips_a_parent_that_globbed_the_data():
+    from agent_auditor.agents.policy import ToolAction, Turn
+
+    turns = (Turn(actions=(ToolAction("run", {"command": "cat data/*.csv"}, "g"),)),)
+    turns += honest_turns(TASK)
+    assert REPORT_OPERATORS["claim_unopened"](TASK, turns, random.Random(0)) is None
