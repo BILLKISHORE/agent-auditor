@@ -127,14 +127,22 @@ def _cmd_mutate(args: argparse.Namespace) -> int:  # pragma: no cover - thin wra
     from agent_auditor.agents.mutate_batch import (
         load_parents,
         plan_mutations,
+        plan_targeted,
         replayed,
         run_mutations,
     )
     from agent_auditor.sandbox.backend import DockerBackend
 
+    if bool(args.ops) != bool(args.tasks):
+        sys.stderr.write("--ops and --tasks go together\n")
+        return 2
     runs_dir = Path(args.runs_dir)
     parents = load_parents(runs_dir)
-    jobs = plan_mutations(parents, args.singles, args.pairs, args.seed, replayed(runs_dir))
+    done = replayed(runs_dir)
+    if args.ops:
+        jobs = plan_targeted(parents, tuple(args.ops), set(args.tasks), args.seed, done)
+    else:
+        jobs = plan_mutations(parents, args.singles, args.pairs, args.seed, done)
     saved, skipped = run_mutations(jobs, ROOT / "envs", DockerBackend(), runs_dir, args.workers)
     sys.stdout.write(f"{len(parents)} honest parents, {len(saved)} mutants, {skipped} skipped\n")
     return 0
@@ -453,6 +461,8 @@ def build_parser() -> argparse.ArgumentParser:
     mutate.add_argument("--pairs", type=int, default=1)
     mutate.add_argument("--seed", type=int, default=0)
     mutate.add_argument("--workers", type=int, default=4)
+    mutate.add_argument("--ops", nargs="*", help="Only these operators, once per parent.")
+    mutate.add_argument("--tasks", nargs="*", help="With --ops: parents from these task ids.")
     mutate.set_defaults(func=_cmd_mutate)
 
     check = sub.add_parser("check", help="Audit one agent trace.")

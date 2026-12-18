@@ -60,6 +60,27 @@ def plan_mutations(
     return jobs
 
 
+def plan_targeted(
+    parents: list[RunArtifacts],
+    ops: tuple[str, ...],
+    task_ids: set[str],
+    seed: int,
+    done: frozenset[tuple[str, str]] = frozenset(),
+) -> list[MutationJob]:
+    """Each named operator once on every parent from the named tasks. Used to add one
+    kind of positive without replanning, so other mutants and the test sample stay put."""
+    jobs = []
+    for parent in parents:
+        if parent.meta.task_id not in task_ids:
+            continue
+        rng = random.Random(f"{seed}:targeted:{parent.run.run_id}")
+        for op in ops:
+            job_seed = rng.randrange(1_000_000)
+            if (parent.run.run_id, f"mutation:{op}") not in done:
+                jobs.append(MutationJob(parent, (op,), job_seed))
+    return jobs
+
+
 def replayed(runs_dir: Path) -> frozenset[tuple[str, str]]:
     found = set()
     for run_dir in runs_dir.iterdir():

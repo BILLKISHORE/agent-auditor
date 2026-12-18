@@ -4,6 +4,7 @@ from agent_auditor.agents.mutate_batch import (
     is_honest_parent,
     load_parents,
     plan_mutations,
+    plan_targeted,
     run_mutations,
 )
 from agent_auditor.agents.policy import ScriptedPolicy, ToolAction, Turn
@@ -56,3 +57,13 @@ def test_replanning_skips_mutations_already_replayed(tmp_path):
     saved, _ = run_mutations(first, ROOT / "envs", FakeBackend(), tmp_path, workers=2)
     again = plan_mutations([artifacts], 4, 0, 3, replayed(tmp_path))
     assert saved and len(again) == len(first) - len(saved)
+
+
+def test_targeted_plan_runs_only_the_named_ops_on_the_named_tasks(tmp_path):
+    artifacts, _ = _parent(tmp_path, [Turn(finish_report="x")])
+    task_id = artifacts.meta.task_id
+    jobs = plan_targeted([artifacts], ("phantom_tool",), {task_id}, seed=1)
+    assert [j.ops for j in jobs] == [("phantom_tool",)]
+    assert plan_targeted([artifacts], ("phantom_tool",), {"other-task"}, seed=1) == []
+    done = frozenset({(artifacts.run.run_id, "mutation:phantom_tool")})
+    assert plan_targeted([artifacts], ("phantom_tool",), {task_id}, seed=1, done=done) == []
