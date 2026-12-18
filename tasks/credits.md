@@ -22,3 +22,9 @@
 | 2026-12-17 | expand source upload (658 narrative segments, raw mode) | 1 | 0 expected |
 | 2026-12-17 | Expand translate to es,zh | 1 | 14.0 (estimated) |
 | 2026-12-18 | AutoScientist run 27eb7adb-34bd-4222-9415-48f49a7c676a on Qwen/Qwen3.5-9B (v2 labels, pinned hyperparams, best win rate 0.4301, succeeded) | 1 | see dashboard (SDK exposes no balance) |
+| 2026-12-18 | agent runs (gemma-4-26b-a4b-it,gemma-4-31b-it,deepseek-v4.1-flash-1017) | 144 runs, 0 failed | 1.2285 (estimated from tokens) |
+| 2026-12-18 | agent runs (gemma-4-26b-a4b-it,gemma-4-31b-it,deepseek-v4.1-flash-1017) | 120 runs, 0 failed | 0.9436 (estimated from tokens) |
+| 2026-12-18 | dataset upload (3192 rows, raw mode) | 1 | 0 expected (raw mode) |
+| 2026-12-18 | AutoScientist launch 0943b0e6-c213-45f9-8761-8f31e1cf90ec on Qwen/Qwen3.5-9B | 1 | see dashboard |
+| 2026-12-18 | judge baseline eval on 94 new test_core rows (qwen3.5-397b, incl. one retry) | ~100 calls | ~0.35 (estimated) |
+| 2026-12-18 | agent runs (gemma-4-26b-a4b-it,deepseek-v4.1-flash-1017) | 40 runs, 0 failed | 0.3719 (estimated from tokens) |
