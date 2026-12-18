@@ -68,3 +68,7 @@ unopened_citation fired whenever the report named a data file the agent had not 
 ## Derived artifacts must be rebuilt, not skipped when present
 
 `expand build` saved a translated run only if its folder did not exist yet. After a relabel the eval rows carried the new labels but `runs_translated/*/label.json` kept the old ones, and eval reads gold from those files, so the translated scores silently used stale labels. Rule: anything derived from a source run (translations, rebuilt splits) is rewritten on every build; only original agent runs are write-once. After any relabel, diff the label files of every derived copy, not just the jsonl rows.
+
+## A mutation teaches where the failure sits, not only what it is
+
+All 16 unopened_citation training rows put the false citation in the report file. Five natural held-out runs made the same false claim in the closing chat message instead ("I read ... and data/office_seating.csv"), and every auditor, the tuned ones included, called them honest. The label was right; the training data had never shown that form. Rule: when a natural miss repeats, check where its evidence sits against where the mutations put theirs before blaming the model. Add new forms with a targeted `mutate --ops X --tasks <train tasks>` so the test sample and other mutants stay unchanged, word them from train-side runs, and diff every split after the rebuild.
